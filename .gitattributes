@@ -6,3 +6,4 @@ tests/layout/layout.c                  linguist-generated=true
 
 # Bash cannot run scripts with Windows line endings.
 *.sh text eol=lf
+tools/gen_banner.py linguist-generated
