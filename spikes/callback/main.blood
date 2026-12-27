@@ -1,0 +1,100 @@
+namespace callback
+
+// C calls Blood through a function pointer stored in a struct. No C code of our own:
+// user32 calls `lpfnWndProc`, and kernel32 runs a thread Blood did not create.
+
+/// Win64 `WNDCLASSEXA`, 80 bytes.
+@repr(C)
+@derive(Copy)
+struct WndClassExA {
+    cb_size: u32
+    style: u32
+    wnd_proc: std.ffi.CFn<fn(u64, u32, u64, i64) -> i64>
+    cls_extra: i32
+    wnd_extra: i32
+    instance: u64
+    icon: u64
+    cursor: u64
+    background: u64
+    menu_name: u64
+    class_name: u64 // `const char *`; a CStr field is 16 bytes, see ../bug-cstr-field
+    icon_sm: u64
+}
+
+extern service Win {
+    fn register_class(wc: WndClassExA) -> u16 = "RegisterClassExA";
+    fn create_window(
+        ex_style: u32, class_name: std.ffi.CStr, title: std.ffi.CStr, style: u32,
+        x: i32, y: i32, w: i32, h: i32,
+        parent: i64, menu: u64, instance: u64, param: u64,
+    ) -> u64 = "CreateWindowExA";
+    fn send_message(hwnd: u64, msg: u32, wparam: u64, lparam: i64) -> i64 = "SendMessageA";
+    fn def_window_proc(hwnd: u64, msg: u32, wparam: u64, lparam: i64) -> i64 = "DefWindowProcA";
+    fn destroy_window(hwnd: u64) -> i32 = "DestroyWindow";
+
+    fn create_thread(
+        security: u64, stack: u64, start: std.ffi.CFn<fn(u64) -> u32>,
+        param: u64, flags: u32, thread_id: u64,
+    ) -> u64 = "CreateThread";
+    fn wait(handle: u64, ms: u32) -> u32 = "WaitForSingleObject";
+    fn exit_code(handle: u64, mut code: ThreadExit) -> i32 = "GetExitCodeThread";
+    fn close_handle(handle: u64) -> i32 = "CloseHandle";
+    fn current_thread_id() -> u32 = "GetCurrentThreadId";
+}
+
+@repr(C)
+@derive(Copy)
+struct ThreadExit { code: u32 }
+
+extern service Callbacks {
+    @c_symbol("spike_wnd_proc")
+    fn wnd_proc() -> std.ffi.CFn<fn(u64, u32, u64, i64) -> i64>;
+    @c_symbol("spike_thread_start")
+    fn thread_start() -> std.ffi.CFn<fn(u64) -> u32>;
+}
+
+const WM_APP: u32 = 0x8000u32
+const HWND_MESSAGE: i64 = -3i64
+
+@c_fn("spike_wnd_proc")
+fn wnd_proc(hwnd: u64, msg: u32, wparam: u64, lparam: i64) -> i64 needs { Win } {
+    if msg == WM_APP { wparam.to_i64() + lparam } else { Win.def_window_proc(hwnd, msg, wparam, lparam) }
+}
+
+// Allocates (Vec, str) so the Blood runtime is exercised on a foreign thread.
+@c_fn("spike_thread_start")
+fn thread_start(n: u64) -> u32 {
+    let words: Vec<str> = []
+    for i in 0u64..n { words.push("item $i on a foreign thread") }
+    words.len().to_u32()
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { Win, Callbacks } { run()? }
+}
+
+fn run() -> u8 needs { std.sys.Stdio, Win, Callbacks } fails { std.sys.IoError } {
+    let wc = WndClassExA {
+        cb_size: 80u32, style: 0u32, wnd_proc: Callbacks.wnd_proc(), cls_extra: 0i32, wnd_extra: 0i32,
+        instance: 0u64, icon: 0u64, cursor: 0u64, background: 0u64, menu_name: 0u64,
+        class_name: c"VanadiumSpike".as_ptr(), icon_sm: 0u64,
+    }
+    let size = std.mem.size_of<WndClassExA>()
+    let atom = Win.register_class(wc)
+    let hwnd = Win.create_window(
+        0u32, c"VanadiumSpike", c"spike", 0u32, 0i32, 0i32, 0i32, 0i32,
+        HWND_MESSAGE, 0u64, 0u64, 0u64,
+    )
+    let sum = Win.send_message(hwnd, WM_APP, 20u64, 22i64)
+    let _ = Win.destroy_window(hwnd)
+    std.sys.Stdio.write_out("size=$size atom_ok=${atom != 0u16} hwnd_ok=${hwnd != 0u64} wndproc(20,22)=$sum\n")?
+
+    let thread = Win.create_thread(0u64, 0u64, Callbacks.thread_start(), 100000u64, 0u32, 0u64)
+    let waited = Win.wait(thread, 10000u32)
+    let out = ThreadExit { code: 0u32 }
+    let got = Win.exit_code(thread, mut out)
+    let _ = Win.close_handle(thread)
+    std.sys.Stdio.write_out("thread_ok=${thread != 0u64} waited=$waited got=$got foreign_thread_result=${out.code}\n")?
+
+    if size == 80u64 && sum == 42 && out.code == 100000u32 { 0 } else { 1 }
+}

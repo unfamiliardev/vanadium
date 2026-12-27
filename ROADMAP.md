@@ -20,9 +20,9 @@ A milestone is done only when its demo has been run and its output seen.
 
 ## Milestone 1 steps
 
-1. Install Blood and its prerequisites; `blood run` a hello world.
-2. Spike: C calls a Blood `@c_fn` through a function pointer in a `@repr(C)` struct.
-3. Spike: the same callback from a thread Blood did not create (CEF calls on its own threads).
+1. [done] Install Blood and its prerequisites; build and run a hello world.
+2. [done] Spike: C calls a Blood `@c_fn` through a function pointer in a `@repr(C)` struct.
+3. [done] Spike: the same callback from a thread Blood did not create (CEF calls on its own threads).
 4. Download CEF; check struct sizes and field offsets against the headers with `offsetof`.
 5. Ref-counted handlers, message loop, window, clean shutdown.
 

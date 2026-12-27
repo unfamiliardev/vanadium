@@ -1,0 +1,28 @@
+namespace repro
+
+// Repro (blood 0.0.25, x86_64-pc-windows-msvc): std.ffi.CStr is accepted as a field of a
+// @repr(C) struct that crosses to C, but occupies 16 bytes there instead of one pointer.
+// Expected: either 8 bytes (`const char *`) or a `blood check` refusal.
+// C's strlen reads the struct's first word as if it were a buffer: here we only compare sizes.
+
+@repr(C)
+@derive(Copy)
+struct Rec {
+    name: std.ffi.CStr
+    after: u64
+}
+
+extern service C {
+    // `const Rec *` on the C side.
+    fn peek(r: Rec) -> u64 = "strlen";
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let cstr = std.mem.size_of<std.ffi.CStr>()
+    let rec = std.mem.size_of<Rec>()
+    provide { C } {
+        let r = Rec { name: c"abc", after: 0u64 }
+        let n = C.peek(r)
+        std.sys.Stdio.write_out("size_of CStr=$cstr Rec=$rec (C expects 16); strlen over first word=$n (a tag, not the string)\n")?
+    }
+}

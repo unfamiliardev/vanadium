@@ -1,5 +1,6 @@
 third_party/
 build/
+.blood/
 *.exe
 *.pdb
 *.obj

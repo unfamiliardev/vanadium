@@ -1,0 +1,12 @@
+Package {
+    name: "callback"
+    entry: "callback.main"
+    ffi: Ffi {
+        symbols: [
+            "RegisterClassExA", "CreateWindowExA", "SendMessageA", "DefWindowProcA", "DestroyWindow",
+            "CreateThread", "WaitForSingleObject", "GetExitCodeThread", "CloseHandle",
+            "GetCurrentThreadId", "spike_*",
+        ]
+        windows: Link { libs: ["user32"] }
+    }
+}
