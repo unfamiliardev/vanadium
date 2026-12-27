@@ -7,16 +7,17 @@ The SVG is made of crisp-edged rectangles only, so it needs no font and never bl
 import math, pathlib, struct, sys, zlib
 
 W, H, SCALE = 320, 96, 4
-CODENAME = "0.1 Find You're Here"
+# one or two lines under the title
+CODENAME = ["0.2 It's Not Too Late", "(Don't Sorrow)"]
 # file name: label, value, value color
 BADGES = {
-    "version": ("version", "0.1", "#c4101f"),
+    "version": ("version", "0.2", "#c4101f"),
     "platform": ("platform", "Windows x64", "#1f7a70"),
     "blood": ("Blood", "0.0.25", "#8c1c30"),
     "cef": ("CEF", "156", "#2f5fa8"),
     "license": ("license", "MIT", "#55555f"),
 }
-ALT = "Vanadium 0.1, Find You're Here"
+ALT = "Vanadium 0.2, It's Not Too Late (Don't Sorrow)"
 
 BG = "#0b0809"
 LETTER = ["#ffe3de", "#ffaaa4", "#f4424c", "#c4101f", "#870a16"]  # top to bottom
@@ -32,6 +33,19 @@ SMALL = {
     ".": [".....", ".....", ".....", ".....", ".....", ".##..", ".##.."],
     "'": ["..#..", "..#..", ".#...", ".....", ".....", ".....", "....."],
     " ": ["....."] * 7,
+    "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+    "(": ["...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#."],
+    ")": [".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."],
+    "D": ["###..", "#..#.", "#...#", "#...#", "#...#", "#..#.", "###.."],
+    "I": [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "L": ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+    "N": ["#...#", "##..#", "##..#", "#.#.#", "#..##", "#..##", "#...#"],
+    "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    "a": [".....", ".....", ".###.", "....#", ".####", "#...#", ".####"],
+    "s": [".....", ".....", ".####", "#....", ".###.", "....#", "####."],
+    "t": [".#...", ".#...", "###..", ".#...", ".#...", ".#..#", "..##."],
+    "w": [".....", ".....", "#...#", "#...#", "#.#.#", "#.#.#", ".#.#."],
     "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
     "H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
     "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
@@ -154,15 +168,16 @@ for shapes in letters():
 
 # --- The codename ---
 
-x = 18
-for ch in CODENAME:
-    for r, row in enumerate(SMALL[ch]):
-        for c, bit in enumerate(row):
-            if bit == "#":
-                for dy in range(2):
-                    for dx in range(2):
-                        put(x + c * 2 + dx, 70 + r * 2 + dy, TEXT)
-    x += 12
+for line, words in enumerate(CODENAME):
+    x = 18
+    for ch in words:
+        for r, row in enumerate(SMALL[ch]):
+            for c, bit in enumerate(row):
+                if bit == "#":
+                    for dy in range(2):
+                        for dx in range(2):
+                            put(x + c * 2 + dx, 62 + line * 16 + r * 2 + dy, TEXT)
+        x += 12
 
 
 def svg():

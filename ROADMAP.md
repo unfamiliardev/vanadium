@@ -5,14 +5,14 @@ Blood replaces Node.js as the main process. Windows x86-64 first; Linux and macO
 
 A milestone is done only when its demo has been run and its output seen.
 
-Current version: **0.1 Find You're Here**. Releases are named after Wolfsheim songs.
+Current version: **0.2 It's Not Too Late (Don't Sorrow)**. Releases are named after Wolfsheim songs.
 
 | Version | Codename | # | Milestone | Runnable demo | Status |
 |---|---|---|---|---|---|
 | 0.1 | Find You're Here | 1 | Toolchain, C callbacks, one CEF window | hello world; a C struct's function pointer calls Blood; a window loads https://camconnecting.cam/, close exits 0 with no leftover processes | **done** (2026-12-27) |
 | 0.1 | Find You're Here | 2 | `app` + `BrowserWindow` | a Blood main program opens two windows with options, handles `ready` and `window-all-closed` | **done** (both windows closed with X by hand: exit 0, no leftovers) |
 | 0.1 | Find You're Here | 3 | Sandboxed renderers + custom protocols | `app://` page served from disk, renderer sandbox confirmed on | **done** |
-| 0.2 | It's Not Too Late (Don't Sorrow) | 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | page button round-trips a message to Blood (`send` and `invoke`); page cannot reach anything not exposed | not started |
+| 0.2 | It's Not Too Late (Don't Sorrow) | 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | page button round-trips a message to Blood (`send` and `invoke`); page cannot reach anything not exposed | **done** (2026-12-27; `tools/test-attack.sh`: 33 passed) |
 | 0.3 | Thunderheart | 5 | `Menu`, `Tray`, `dialog` | app menu, context menu, tray icon, open/save dialogs | not started |
 | 0.4 | Now I Fall | 6 | `Notification`, `clipboard`, `shell`, DevTools | one demo app exercising each | not started |
 | 0.5 | Elias | 7 | CLI: `vanadium new / dev / build` | `new` scaffolds an app, `dev` runs it with reload, `build` emits a runnable folder | not started |

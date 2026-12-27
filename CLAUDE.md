@@ -27,6 +27,7 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1   # -> build\vanadium.e
 .\build\vanadium.exe
 bash tools/check-layout.sh                                 # CEF struct layout vs headers
 bash tools/test.sh                                         # unit tests (tests/unit)
+bash tools/test-attack.sh                                  # hostile page + compromised renderer
 ```
 The build emits `build\vanadium.dll`; `vanadium.exe` is CEF's `bootstrapc.exe`, which loads it.
 Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.exe`.
@@ -34,6 +35,8 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 ## Layout
 - `src/app.blood` public API (`App`, `BrowserWindow`, events); `src/main.blood` demo (`vanadium.demo`);
   `src/cef/` bindings; `src/platform/windows/` everything OS-specific.
+- IPC: `src/cef/renderer.blood` + `bootstrap.blood` (renderer), `src/cef/ipc.blood` (browser process,
+  the security boundary), `src/ipc_message.blood` (pure validator, unit tested).
 - `tools/gen_cef.py` generates `types.blood`, `cef_types.blood`, `tests/layout/`.
   Add a struct to its `STRUCTS` list, then run `check-layout.sh`. Never edit generated files.
 
@@ -44,6 +47,11 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - `WindowOptions.width/height` are the page area (Electron defaults to the outer window).
 - CEF 156.0.35+gee5e2fa+chromium-156.0.8078.149, windows64 minimal, in `third_party/cef/156`
   (sha1 637c2ca5b4d0ba851a19dd906517ad4373f8eae6). Fallback if it fails on 1809: LTS 150.
+- IPC (user's choices, 2026-12): the preload runs in the page's world. There is **no context
+  isolation**: assume a hostile page can call any channel the preload uses, document that, and name
+  nothing `contextIsolation`. The bridge goes to `app://` main frames only unless `preload_remote`.
+  The sender URL comes from the browser process's frame, never from the message. A real isolation
+  spike is on the roadmap under 0.9.
 - No C shim so far. Callbacks are `@c_fn` + `@c_symbol` + `std.ffi.CFn`.
 
 ## Blood gotchas (verified here)
@@ -81,6 +89,12 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - `blood test` and plain `.exe` builds of the root package fail to link (`blood_last_trap_code`
   exists only in DLLs). Test pure code in its own package, as `tools/test.sh` does.
 - Per-request CEF objects need real reference counts behind a lock. Verified: 310 created, 310 freed.
+
+- On a same-renderer reload `on_browser_created` (same id) comes before the old
+  `on_browser_destroyed`, and the old context is released around the new one's creation.
+- Process messages replace unpaired UTF-16 surrogates with U+FFFD on the way.
+- `window.api` made by `contextBridge` cannot be redeclared: `const api = window.api` is an error.
+- Renderer code can log to `cef.log` with `cef_log`; its stdout is not visible.
 
 ## Release naming
 Every release has a Wolfsheim song title as its codename. Titles only: never put lyrics in the

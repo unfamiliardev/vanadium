@@ -1,5 +1,5 @@
 /// The release this is. Codenames are listed in ROADMAP.md.
 namespace vanadium
 
-pub const VERSION: str = "0.1"
-pub const CODENAME: str = "Find You're Here"
+pub const VERSION: str = "0.2"
+pub const CODENAME: str = "It's Not Too Late (Don't Sorrow)"
