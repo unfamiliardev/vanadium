@@ -1,0 +1,373 @@
+/// The renderer process: runs the preload script when an `app://` page's main frame gets its
+/// JavaScript context, and carries messages between it and the browser process.
+///
+/// The preload runs in the page's own JavaScript world, before any page script. There is no
+/// isolation between the two. Nothing here is a security boundary: the browser process checks
+/// everything it receives, as a compromised renderer can send what it likes.
+namespace vanadium.cef
+
+const PID_BROWSER: i32 = 0i32
+
+/// One browser hosted by this renderer process.
+@repr(C)
+@derive(Copy)
+struct Page {
+    /// CEF's browser identifier; 0 marks a free slot.
+    id: u64
+    preload: CefString
+    /// 1 if pages outside `app://` get the bridge too.
+    remote: u64
+    /// The current main-frame context and its delivery function, or 0.
+    context: u64
+    deliver: u64
+    /// Names the current context, so a reply to an earlier page is not delivered.
+    token: u64
+}
+
+/// Zeroed room for every page.
+pub fn new_pages() -> u64 needs { vanadium.platform.Win32 } {
+    vanadium.platform.alloc(std.mem.size_of<Page>() * MAX_WINDOWS)
+}
+
+fn page_ptr(state: u64, index: u64) -> u64 needs { std.Unsafe } {
+    pages(state) + index * std.mem.size_of<Page>()
+}
+
+/// The address of the page of browser `id` (0: of a free slot), or 0.
+fn find_page(state: u64, id: u64) -> u64 needs { std.Unsafe } {
+    for i in 0u64..MAX_WINDOWS {
+        let address = page_ptr(state, i)
+        if load_u64(address) == id { return address }
+    }
+    0u64
+}
+
+pub extern service RenderCallbacks {
+    @c_symbol("vanadium_get_render_process_handler")
+    fn get_render_process_handler() -> std.ffi.CFn<fn(u64) -> u64>;
+    @c_symbol("vanadium_on_browser_created")
+    fn on_browser_created() -> std.ffi.CFn<fn(u64, u64, u64)>;
+    @c_symbol("vanadium_on_browser_destroyed")
+    fn on_browser_destroyed() -> std.ffi.CFn<fn(u64, u64)>;
+    @c_symbol("vanadium_on_context_created")
+    fn on_context_created() -> std.ffi.CFn<fn(u64, u64, u64, u64)>;
+    @c_symbol("vanadium_on_context_released")
+    fn on_context_released() -> std.ffi.CFn<fn(u64, u64, u64, u64)>;
+    @c_symbol("vanadium_on_renderer_message")
+    fn on_renderer_message() -> std.ffi.CFn<fn(u64, u64, u64, i32, u64) -> i32>;
+    @c_symbol("vanadium_v8_execute")
+    fn execute() -> std.ffi.CFn<fn(u64, u64, u64, u64, u64, u64, u64) -> i32>;
+    @c_symbol("vanadium_spike_browser_message")
+    fn spike_browser_message() -> std.ffi.CFn<fn(u64, u64, u64, i32, u64) -> i32>;
+}
+
+@c_fn("vanadium_get_render_process_handler")
+fn get_render_process_handler(app: u64) -> u64 { render_handler_ptr(app) }
+
+/// What a new browser's renderer is told: `extra_info` for `create_browser_sync`, which takes
+/// over the reference. 0 if there is no preload script.
+pub fn page_info(preload: str, remote: bool) -> u64
+    needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 }
+{
+    if preload.is_empty() { return 0u64 }
+    let info = Cef.dictionary_create()
+    let dict = std.ffi.Ptr.from_raw<CefDictionaryValue>(info).read()
+    let preload_key = vanadium.platform.cef_string("preload")
+    let remote_key = vanadium.platform.cef_string("remote")
+    let source = vanadium.platform.cef_string(preload)
+    let _ = CefCall.dict_set_string(dict.set_string, info, preload_key, source)
+    let _ = CefCall.dict_set_int(dict.set_int, info, remote_key, if remote { 1i32 } else { 0i32 })
+    vanadium.platform.free(source.str)
+    vanadium.platform.free(preload_key.str)
+    vanadium.platform.free(remote_key.str)
+    info
+}
+
+/// Receives the preload script: a sandboxed renderer cannot read files itself. Windows that
+/// were given none, popups included, have no `extra_info` and get no page.
+@c_fn("vanadium_on_browser_created")
+fn on_browser_created(handler: u64, browser: u64, extra_info: u64) {
+    provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
+        if extra_info != 0u64 {
+            let dict = std.ffi.Ptr.from_raw<CefDictionaryValue>(extra_info).read()
+            let preload_key = vanadium.platform.cef_string("preload")
+            let remote_key = vanadium.platform.cef_string("remote")
+            let source = string_from_dict(dict.get_string, extra_info, preload_key)
+            let remote = CefCall.dict_int(dict.get_int, extra_info, remote_key)
+            vanadium.platform.free(preload_key.str)
+            vanadium.platform.free(remote_key.str)
+
+            let state = state_of_render_handler(handler)
+            let slot = find_page(state, 0u64)
+            if slot != 0u64 && !source.is_empty() {
+                std.ffi.MutPtr.from_raw<Page>(slot).write(Page {
+                    id: browser_id(browser).to_u64(),
+                    preload: vanadium.platform.cef_string("(function (require) {\n$source\n})"),
+                    remote: if remote != 0i32 { 1u64 } else { 0u64 },
+                    context: 0u64, deliver: 0u64, token: 0u64,
+                })
+            }
+            release_ref(extra_info)
+        }
+        release_ref(browser)
+    } }
+}
+
+fn string_from_dict(method: u64, dict: u64, key: CefString) -> str needs { std.Unsafe, Cef, CefCall } {
+    take_string(CefCall.dict_string(method, dict, key))
+}
+
+/// Forgets the context a page had.
+fn drop_context(slot: u64) needs { std.Unsafe, CefCall } {
+    let block = std.ffi.MutPtr.from_raw<Page>(slot)
+    let page = block.read()
+    if page.context != 0u64 { release_ref(page.context) }
+    if page.deliver != 0u64 { release_ref(page.deliver) }
+    page.context = 0u64
+    page.deliver = 0u64
+    page.token = 0u64
+    block.write(page)
+}
+
+@c_fn("vanadium_on_browser_destroyed")
+fn on_browser_destroyed(handler: u64, browser: u64) {
+    provide { std.Unsafe } { provide { CefCall, vanadium.platform.Win32 } {
+        let slot = find_page(state_of_render_handler(handler), browser_id(browser).to_u64())
+        if slot != 0u64 {
+            drop_context(slot)
+            let page = std.ffi.Ptr.from_raw<Page>(slot).read()
+            vanadium.platform.free(page.preload.str)
+            store_u64(slot, 0u64)
+        }
+        release_ref(browser)
+    } }
+}
+
+/// Creates the value of `source`, or 0 if it does not parse.
+fn evaluate(context: u64, source: CefString) -> u64
+    needs { std.Unsafe, CefCall, vanadium.platform.Win32 }
+{
+    let vtable = std.ffi.Ptr.from_raw<CefV8Context>(context).read()
+    let url = vanadium.platform.cef_string("app://vanadium/preload")
+    let out = vanadium.platform.alloc(16u64)
+    let _ = CefCall.eval(vtable.eval, context, source, url, 1i32, out, out + 8u64)
+    let value = load_u64(out)
+    let error = load_u64(out + 8u64)
+    if error != 0u64 { release_ref(error) }
+    vanadium.platform.free(out)
+    vanadium.platform.free(url.str)
+    value
+}
+
+/// Runs the bootstrap, which builds `ipcRenderer` and `contextBridge` and calls the preload.
+fn install_bridge(state: u64, slot: u64, context: u64)
+    needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 }
+{
+    let page = std.ffi.Ptr.from_raw<Page>(slot).read()
+    let preload = evaluate(context, page.preload)
+    if preload == 0u64 {
+        let failed = vanadium.platform.cef_string("(function () { throw new Error(\"the preload script does not parse\") })")
+        preload = evaluate(context, failed)
+        vanadium.platform.free(failed.str)
+    }
+    let source = vanadium.platform.cef_string(vanadium.bootstrap.SOURCE)
+    let boot = evaluate(context, source)
+    vanadium.platform.free(source.str)
+    if boot == 0u64 || preload == 0u64 {
+        if boot != 0u64 { release_ref(boot) }
+        if preload != 0u64 { release_ref(preload) }
+        return
+    }
+
+    // The function's name tells `execute` which context it was made for.
+    let token = vanadium.platform.unique_ticks()
+    store_u64(slot + std.mem.size_of<Page>() - 8u64, token)
+    let name = vanadium.platform.cef_string("$token")
+    let native = Cef.v8_function(name, v8_handler_ptr(state))
+    vanadium.platform.free(name.str)
+
+    let arguments = vanadium.platform.alloc(16u64)
+    store_u64(arguments, native)
+    store_u64(arguments + 8u64, preload)
+    let vtable = std.ffi.Ptr.from_raw<CefV8Value>(boot).read()
+    add_ref_to(context)
+    let result = CefCall.call_function(vtable.execute_function_with_context, boot, context, 0u64, 2u64, arguments)
+    if result != 0u64 { release_ref(result) }
+    vanadium.platform.free(arguments)
+    release_ref(boot)
+}
+
+@c_fn("vanadium_on_context_created")
+fn on_context_created(handler: u64, browser: u64, frame: u64, context: u64) {
+    provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
+        let state = state_of_render_handler(handler)
+        let slot = find_page(state, browser_id(browser).to_u64())
+        let vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
+        let kept = false
+        if slot != 0u64 && CefCall.flag(vtable.is_main, frame) != 0i32 {
+            drop_context(slot)
+            let page = std.ffi.Ptr.from_raw<Page>(slot).read()
+            if page.remote != 0u64 || string_from(vtable.get_url, frame).starts_with("app://") {
+                add_ref_to(context)
+                let block = std.ffi.MutPtr.from_raw<Page>(slot)
+                let current = block.read()
+                current.context = context
+                block.write(current)
+                install_bridge(state, slot, context)
+                kept = true
+            }
+        }
+        release_ref(context)
+        release_ref(frame)
+        release_ref(browser)
+    } }
+}
+
+@c_fn("vanadium_on_context_released")
+fn on_context_released(handler: u64, browser: u64, frame: u64, context: u64) {
+    provide { std.Unsafe } { provide { CefCall } {
+        let slot = find_page(state_of_render_handler(handler), browser_id(browser).to_u64())
+        let vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
+        if slot != 0u64 && CefCall.flag(vtable.is_main, frame) != 0i32 { drop_context(slot) }
+        release_ref(context)
+        release_ref(frame)
+        release_ref(browser)
+    } }
+}
+
+/// Sends a `cef_process_message_t` of strings to the other process.
+pub fn send_strings(frame: u64, target: i32, name: str, values: [str])
+    needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 }
+{
+    let text = vanadium.platform.cef_string(name)
+    let message = Cef.process_message_create(text)
+    vanadium.platform.free(text.str)
+    let message_vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
+    let list = CefCall.string_of(message_vtable.get_argument_list, message)
+    let list_vtable = std.ffi.Ptr.from_raw<CefListValue>(list).read()
+    for i in 0u64..values.len() {
+        let value = vanadium.platform.cef_string(values[i])
+        let _ = CefCall.list_set_string(list_vtable.set_string, list, i, value)
+        vanadium.platform.free(value.str)
+    }
+    release_ref(list)
+    let frame_vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
+    CefCall.send_message(frame_vtable.send_process_message, frame, target, message)
+}
+
+/// The function the bootstrap holds: `native("ready", deliver)` or
+/// `native("send" | "invoke", id, channel, json)`. The page never gets a reference to it.
+@c_fn("vanadium_v8_execute")
+fn execute(handler: u64, name: u64, object: u64, count: u64, arguments: u64, _result: u64, _error: u64) -> i32 {
+    provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
+        let state = state_of_v8_handler(handler)
+        let token = std.utf16.utf16_to_utf8_lossy(units_of(name))
+        let slot = 0u64
+        for i in 0u64..MAX_WINDOWS {
+            let address = page_ptr(state, i)
+            let page = std.ffi.Ptr.from_raw<Page>(address).read()
+            if page.id != 0u64 && page.token != 0u64 && "${page.token}" == token { slot = address }
+        }
+
+        let values: Vec<u64> = []
+        let argv = std.ffi.Ptr.from_raw<u64>(arguments)
+        for i in 0u64..count { values.push(argv.read_at(i)) }
+        if slot != 0u64 && count == 2u64 {
+            // ("ready", deliver)
+            let block = std.ffi.MutPtr.from_raw<Page>(slot)
+            let page = block.read()
+            if page.deliver == 0u64 {
+                add_ref_to(values[1u64])
+                page.deliver = values[1u64]
+                block.write(page)
+            }
+        }
+        if slot != 0u64 && count == 4u64 {
+            let text: Vec<str> = []
+            for i in 0u64..count {
+                let vtable = std.ffi.Ptr.from_raw<CefV8Value>(values[i]).read()
+                text.push(string_from(vtable.get_string_value, values[i]))
+            }
+            let context = std.ffi.Ptr.from_raw<Page>(slot).read().context
+            let context_vtable = std.ffi.Ptr.from_raw<CefV8Context>(context).read()
+            let frame = CefCall.get_object(context_vtable.get_frame, context)
+            if frame != 0u64 {
+                send_strings(frame, PID_BROWSER, "vanadium:${text[0u64]}",
+                    [token.clone(), text[1u64].clone(), text[2u64].clone(), text[3u64].clone()])
+                release_ref(frame)
+            }
+        }
+        for i in 0u64..values.len() { release_ref(values[i]) }
+        if object != 0u64 { release_ref(object) }
+        1i32
+    } }
+}
+
+/// The strings of a message's argument list.
+pub fn message_strings(message: u64, count: u64) -> Vec<str> needs { std.Unsafe, Cef, CefCall } {
+    let message_vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
+    let list = CefCall.string_of(message_vtable.get_argument_list, message)
+    let list_vtable = std.ffi.Ptr.from_raw<CefListValue>(list).read()
+    let values: Vec<str> = []
+    for i in 0u64..count {
+        values.push(take_string(CefCall.list_string(list_vtable.get_string, list, i)))
+    }
+    release_ref(list)
+    values
+}
+
+pub fn message_name(message: u64) -> str needs { std.Unsafe, Cef, CefCall } {
+    let vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
+    string_from(vtable.get_name, message)
+}
+
+/// A reply: `[token, id, "1" or "0", payload]`.
+@c_fn("vanadium_on_renderer_message")
+fn on_renderer_message(handler: u64, browser: u64, frame: u64, _source: i32, message: u64) -> i32 {
+    provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
+        let slot = find_page(state_of_render_handler(handler), browser_id(browser).to_u64())
+        if slot != 0u64 && message_name(message) == "vanadium:reply" {
+            let parts = message_strings(message, 4u64)
+            let page = std.ffi.Ptr.from_raw<Page>(slot).read()
+            if page.deliver != 0u64 && "${page.token}" == parts[0u64] {
+                let arguments = vanadium.platform.alloc(24u64)
+                for i in 0u64..3u64 {
+                    let text = vanadium.platform.cef_string(parts[i + 1u64])
+                    store_u64(arguments + i * 8u64, Cef.v8_string(text))
+                    vanadium.platform.free(text.str)
+                }
+                let vtable = std.ffi.Ptr.from_raw<CefV8Value>(page.deliver).read()
+                add_ref_to(page.context)
+                let result = CefCall.call_function(vtable.execute_function_with_context, page.deliver, page.context, 0u64, 3u64, arguments)
+                if result != 0u64 { release_ref(result) }
+                vanadium.platform.free(arguments)
+            }
+        }
+        release_ref(message)
+        release_ref(frame)
+        release_ref(browser)
+        1i32
+    } }
+}
+
+// SPIKE: the browser process prints what it got and echoes it back.
+@c_fn("vanadium_spike_browser_message")
+fn spike_browser_message(_client: u64, browser: u64, frame: u64, _source: i32, message: u64) -> i32 {
+    provide { std.sys.Host } { provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
+        let name = message_name(message)
+        let parts = message_strings(message, 4u64)
+        let vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
+        let url = string_from(vtable.get_url, frame)
+        try {
+            std.sys.Stdio.write_out("SPIKE $name url=$url id=${parts[1u64]} channel=${parts[2u64]} args=${parts[3u64]}\n")?
+        } catch { _ => {} }
+        if name == "vanadium:invoke" {
+            send_strings(frame, 1i32, "vanadium:reply",
+                [parts[0u64].clone(), parts[1u64].clone(), "1", parts[3u64].clone()])
+        }
+        release_ref(message)
+        release_ref(frame)
+        release_ref(browser)
+        1i32
+    } } }
+}

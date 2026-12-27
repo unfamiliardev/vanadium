@@ -16,11 +16,16 @@ pub extern service Cef {
     ) -> u64 = "cef_browser_host_create_browser_sync";
     fn register_scheme_handler_factory(scheme: CefString, domain: CefString, factory: u64) -> i32 = "cef_register_scheme_handler_factory";
     fn userfree_string(string: u64) = "cef_string_userfree_utf16_free";
+    fn process_message_create(name: CefString) -> u64 = "cef_process_message_create";
+    fn dictionary_create() -> u64 = "cef_dictionary_value_create";
+    fn v8_string(value: CefString) -> u64 = "cef_v8_value_create_string";
+    fn v8_function(name: CefString, handler: u64) -> u64 = "cef_v8_value_create_function";
 }
 
 /// Calls through function pointers CEF gave us.
 pub extern service CefCall {
     @indirect fn release(fp: u64, object: u64) -> i32;
+    @indirect fn add_ref(fp: u64, object: u64);
     @indirect fn get_identifier(fp: u64, browser: u64) -> i32;
     /// `get_host` and `get_main_frame`: the result carries a reference.
     @indirect fn get_object(fp: u64, browser: u64) -> u64;
@@ -29,4 +34,22 @@ pub extern service CefCall {
     @indirect fn add_custom_scheme(fp: u64, registrar: u64, name: CefString, options: i32) -> i32;
     @indirect fn set_status(fp: u64, response: u64, status: i32);
     @indirect fn set_string(fp: u64, response: u64, value: CefString);
+    /// Any method taking only `self` and returning an int or a `size_t`.
+    @indirect fn flag(fp: u64, object: u64) -> i32;
+    @indirect fn size(fp: u64, object: u64) -> u64;
+    /// A method returning a `cef_string_userfree_t` or an object.
+    @indirect fn string_of(fp: u64, object: u64) -> u64;
+    /// `send_process_message`: takes over the message's reference.
+    @indirect fn send_message(fp: u64, frame: u64, target: i32, message: u64);
+    @indirect fn list_type(fp: u64, list: u64, index: u64) -> i32;
+    @indirect fn list_string(fp: u64, list: u64, index: u64) -> u64;
+    @indirect fn list_set_string(fp: u64, list: u64, index: u64, value: CefString) -> i32;
+    @indirect fn dict_set_int(fp: u64, dict: u64, key: CefString, value: i32) -> i32;
+    @indirect fn dict_set_string(fp: u64, dict: u64, key: CefString, value: CefString) -> i32;
+    @indirect fn dict_int(fp: u64, dict: u64, key: CefString) -> i32;
+    @indirect fn dict_string(fp: u64, dict: u64, key: CefString) -> u64;
+    /// `cef_v8_context_t::eval`; `result` and `error` are addresses of zeroed pointers.
+    @indirect fn eval(fp: u64, context: u64, code: CefString, url: CefString, line: i32, result: u64, error: u64) -> i32;
+    /// `arguments` is the address of an array of values, whose references the call takes over.
+    @indirect fn call_function(fp: u64, function: u64, context: u64, object: u64, count: u64, arguments: u64) -> u64;
 }

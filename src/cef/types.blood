@@ -772,3 +772,362 @@ pub fn zero_CefResponse() -> CefResponse {
         set_url: 0u64,
     }
 }
+
+/// `cef_render_process_handler_t`
+@repr(C)
+@derive(Copy)
+pub struct CefRenderProcessHandler {
+    base: CefBase
+    on_web_kit_initialized: u64
+    on_browser_created: u64
+    on_browser_destroyed: u64
+    get_load_handler: u64
+    on_context_created: u64
+    on_context_released: u64
+    on_uncaught_exception: u64
+    on_focused_node_changed: u64
+    on_process_message_received: u64
+}
+
+pub fn zero_CefRenderProcessHandler() -> CefRenderProcessHandler {
+    CefRenderProcessHandler {
+        base: zero_CefBase(),
+        on_web_kit_initialized: 0u64,
+        on_browser_created: 0u64,
+        on_browser_destroyed: 0u64,
+        get_load_handler: 0u64,
+        on_context_created: 0u64,
+        on_context_released: 0u64,
+        on_uncaught_exception: 0u64,
+        on_focused_node_changed: 0u64,
+        on_process_message_received: 0u64,
+    }
+}
+
+/// `cef_process_message_t`
+@repr(C)
+@derive(Copy)
+pub struct CefProcessMessage {
+    base: CefBase
+    is_valid: u64
+    is_read_only: u64
+    copy: u64
+    get_name: u64
+    get_argument_list: u64
+    get_shared_memory_region: u64
+}
+
+pub fn zero_CefProcessMessage() -> CefProcessMessage {
+    CefProcessMessage {
+        base: zero_CefBase(),
+        is_valid: 0u64,
+        is_read_only: 0u64,
+        copy: 0u64,
+        get_name: 0u64,
+        get_argument_list: 0u64,
+        get_shared_memory_region: 0u64,
+    }
+}
+
+/// `cef_list_value_t`
+@repr(C)
+@derive(Copy)
+pub struct CefListValue {
+    base: CefBase
+    is_valid: u64
+    is_owned: u64
+    is_read_only: u64
+    is_same: u64
+    is_equal: u64
+    copy: u64
+    set_size: u64
+    get_size: u64
+    clear: u64
+    remove: u64
+    get_type: u64
+    get_value: u64
+    get_bool: u64
+    get_int: u64
+    get_double: u64
+    get_string: u64
+    get_binary: u64
+    get_dictionary: u64
+    get_list: u64
+    set_value: u64
+    set_null: u64
+    set_bool: u64
+    set_int: u64
+    set_double: u64
+    set_string: u64
+    set_binary: u64
+    set_dictionary: u64
+    set_list: u64
+}
+
+pub fn zero_CefListValue() -> CefListValue {
+    CefListValue {
+        base: zero_CefBase(),
+        is_valid: 0u64,
+        is_owned: 0u64,
+        is_read_only: 0u64,
+        is_same: 0u64,
+        is_equal: 0u64,
+        copy: 0u64,
+        set_size: 0u64,
+        get_size: 0u64,
+        clear: 0u64,
+        remove: 0u64,
+        get_type: 0u64,
+        get_value: 0u64,
+        get_bool: 0u64,
+        get_int: 0u64,
+        get_double: 0u64,
+        get_string: 0u64,
+        get_binary: 0u64,
+        get_dictionary: 0u64,
+        get_list: 0u64,
+        set_value: 0u64,
+        set_null: 0u64,
+        set_bool: 0u64,
+        set_int: 0u64,
+        set_double: 0u64,
+        set_string: 0u64,
+        set_binary: 0u64,
+        set_dictionary: 0u64,
+        set_list: 0u64,
+    }
+}
+
+/// `cef_dictionary_value_t`
+@repr(C)
+@derive(Copy)
+pub struct CefDictionaryValue {
+    base: CefBase
+    is_valid: u64
+    is_owned: u64
+    is_read_only: u64
+    is_same: u64
+    is_equal: u64
+    copy: u64
+    get_size: u64
+    clear: u64
+    has_key: u64
+    get_keys: u64
+    remove: u64
+    get_type: u64
+    get_value: u64
+    get_bool: u64
+    get_int: u64
+    get_double: u64
+    get_string: u64
+    get_binary: u64
+    get_dictionary: u64
+    get_list: u64
+    set_value: u64
+    set_null: u64
+    set_bool: u64
+    set_int: u64
+    set_double: u64
+    set_string: u64
+    set_binary: u64
+    set_dictionary: u64
+    set_list: u64
+}
+
+pub fn zero_CefDictionaryValue() -> CefDictionaryValue {
+    CefDictionaryValue {
+        base: zero_CefBase(),
+        is_valid: 0u64,
+        is_owned: 0u64,
+        is_read_only: 0u64,
+        is_same: 0u64,
+        is_equal: 0u64,
+        copy: 0u64,
+        get_size: 0u64,
+        clear: 0u64,
+        has_key: 0u64,
+        get_keys: 0u64,
+        remove: 0u64,
+        get_type: 0u64,
+        get_value: 0u64,
+        get_bool: 0u64,
+        get_int: 0u64,
+        get_double: 0u64,
+        get_string: 0u64,
+        get_binary: 0u64,
+        get_dictionary: 0u64,
+        get_list: 0u64,
+        set_value: 0u64,
+        set_null: 0u64,
+        set_bool: 0u64,
+        set_int: 0u64,
+        set_double: 0u64,
+        set_string: 0u64,
+        set_binary: 0u64,
+        set_dictionary: 0u64,
+        set_list: 0u64,
+    }
+}
+
+/// `cef_v8_context_t`
+@repr(C)
+@derive(Copy)
+pub struct CefV8Context {
+    base: CefBase
+    get_task_runner: u64
+    is_valid: u64
+    get_browser: u64
+    get_frame: u64
+    get_global: u64
+    enter: u64
+    exit: u64
+    is_same: u64
+    eval: u64
+}
+
+pub fn zero_CefV8Context() -> CefV8Context {
+    CefV8Context {
+        base: zero_CefBase(),
+        get_task_runner: 0u64,
+        is_valid: 0u64,
+        get_browser: 0u64,
+        get_frame: 0u64,
+        get_global: 0u64,
+        enter: 0u64,
+        exit: 0u64,
+        is_same: 0u64,
+        eval: 0u64,
+    }
+}
+
+/// `cef_v8_value_t`
+@repr(C)
+@derive(Copy)
+pub struct CefV8Value {
+    base: CefBase
+    is_valid: u64
+    is_undefined: u64
+    is_null: u64
+    is_bool: u64
+    is_int: u64
+    is_uint: u64
+    is_double: u64
+    is_date: u64
+    is_string: u64
+    is_object: u64
+    is_array: u64
+    is_array_buffer: u64
+    is_function: u64
+    is_promise: u64
+    is_same: u64
+    get_bool_value: u64
+    get_int_value: u64
+    get_uint_value: u64
+    get_double_value: u64
+    get_date_value: u64
+    get_string_value: u64
+    is_user_created: u64
+    has_exception: u64
+    get_exception: u64
+    clear_exception: u64
+    will_rethrow_exceptions: u64
+    set_rethrow_exceptions: u64
+    has_value_bykey: u64
+    has_value_byindex: u64
+    delete_value_bykey: u64
+    delete_value_byindex: u64
+    get_value_bykey: u64
+    get_value_byindex: u64
+    set_value_bykey: u64
+    set_value_byindex: u64
+    set_value_byaccessor: u64
+    get_keys: u64
+    set_user_data: u64
+    get_user_data: u64
+    get_externally_allocated_memory: u64
+    adjust_externally_allocated_memory: u64
+    get_array_length: u64
+    get_array_buffer_release_callback: u64
+    neuter_array_buffer: u64
+    get_array_buffer_byte_length: u64
+    get_array_buffer_data: u64
+    get_function_name: u64
+    get_function_handler: u64
+    execute_function: u64
+    execute_function_with_context: u64
+    resolve_promise: u64
+    reject_promise: u64
+}
+
+pub fn zero_CefV8Value() -> CefV8Value {
+    CefV8Value {
+        base: zero_CefBase(),
+        is_valid: 0u64,
+        is_undefined: 0u64,
+        is_null: 0u64,
+        is_bool: 0u64,
+        is_int: 0u64,
+        is_uint: 0u64,
+        is_double: 0u64,
+        is_date: 0u64,
+        is_string: 0u64,
+        is_object: 0u64,
+        is_array: 0u64,
+        is_array_buffer: 0u64,
+        is_function: 0u64,
+        is_promise: 0u64,
+        is_same: 0u64,
+        get_bool_value: 0u64,
+        get_int_value: 0u64,
+        get_uint_value: 0u64,
+        get_double_value: 0u64,
+        get_date_value: 0u64,
+        get_string_value: 0u64,
+        is_user_created: 0u64,
+        has_exception: 0u64,
+        get_exception: 0u64,
+        clear_exception: 0u64,
+        will_rethrow_exceptions: 0u64,
+        set_rethrow_exceptions: 0u64,
+        has_value_bykey: 0u64,
+        has_value_byindex: 0u64,
+        delete_value_bykey: 0u64,
+        delete_value_byindex: 0u64,
+        get_value_bykey: 0u64,
+        get_value_byindex: 0u64,
+        set_value_bykey: 0u64,
+        set_value_byindex: 0u64,
+        set_value_byaccessor: 0u64,
+        get_keys: 0u64,
+        set_user_data: 0u64,
+        get_user_data: 0u64,
+        get_externally_allocated_memory: 0u64,
+        adjust_externally_allocated_memory: 0u64,
+        get_array_length: 0u64,
+        get_array_buffer_release_callback: 0u64,
+        neuter_array_buffer: 0u64,
+        get_array_buffer_byte_length: 0u64,
+        get_array_buffer_data: 0u64,
+        get_function_name: 0u64,
+        get_function_handler: 0u64,
+        execute_function: 0u64,
+        execute_function_with_context: 0u64,
+        resolve_promise: 0u64,
+        reject_promise: 0u64,
+    }
+}
+
+/// `cef_v8_handler_t`
+@repr(C)
+@derive(Copy)
+pub struct CefV8Handler {
+    base: CefBase
+    execute: u64
+}
+
+pub fn zero_CefV8Handler() -> CefV8Handler {
+    CefV8Handler {
+        base: zero_CefBase(),
+        execute: 0u64,
+    }
+}

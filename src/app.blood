@@ -6,6 +6,7 @@ namespace vanadium
 
 pub bundle Runtime = {
     vanadium.cef.Cef, vanadium.cef.CefCall, vanadium.cef.Callbacks, vanadium.cef.SchemeCallbacks,
+    vanadium.cef.RenderCallbacks,
     vanadium.platform.Win32,
 }
 
@@ -33,6 +34,12 @@ pub struct WindowOptions {
     height: i32 = 600i32
     title: str = "Vanadium"
     resizable: bool = true
+    /// A script that runs before the page's own, with `contextBridge` and `ipcRenderer`, as
+    /// Electron's `webPreferences.preload`. A relative path is next to the executable.
+    preload: str = ""
+    /// Give the preload script to pages outside `app://` as well. They are then as trusted
+    /// with your channels as your own pages.
+    preload_remote: bool = false
 }
 
 @derive(Copy)
@@ -119,16 +126,25 @@ pub fn App.quit(mut app: App) needs { Runtime, std.Unsafe } {
 /// Opens an empty window; follow with `load_url`. Only valid after `.Ready`. `.None` if CEF
 /// could not create it.
 pub fn BrowserWindow.new(mut app: App, options: WindowOptions) -> Option<BrowserWindow>
-    needs { Runtime, std.Unsafe }
+    needs { Runtime, std.Unsafe, std.sys.Fs }
 {
     assert app.ready_sent && !app.done
     if vanadium.cef.open_windows(app.state) >= vanadium.cef.MAX_WINDOWS { return .None }
+    let preload = ""
+    if !options.preload.is_empty() {
+        let read = try {
+            preload = std.sys.Fs.read_text(vanadium.platform.from_app_dir(options.preload))?
+            true
+        } catch { _ => false }
+        if !read { return .None }
+    }
     let title = vanadium.platform.cef_string(options.title)
     let window = vanadium.platform.window_info(title, options.width, options.height, options.resizable)
     let settings = vanadium.cef.zero_CefBrowserSettings()
     settings.size = std.mem.size_of<vanadium.cef.CefBrowserSettings>()
     let browser = vanadium.cef.Cef.create_browser_sync(
-        window, vanadium.cef.client_ptr(app.state), vanadium.cef.zero_CefString(), settings, 0u64, 0u64,
+        window, vanadium.cef.client_ptr(app.state), vanadium.cef.zero_CefString(), settings,
+        vanadium.cef.page_info(preload, options.preload_remote), 0u64,
     )
     vanadium.platform.free(title.str)
     if browser == 0u64 { return .None }

@@ -1,0 +1,77 @@
+/// The JavaScript that turns the one native function into `ipcRenderer` and `contextBridge`.
+///
+/// It runs before any page script and keeps its own references to the built-ins it uses, so
+/// that a page replacing them later does not reach into the bridge. That protects this code
+/// only: the preload script shares the page's JavaScript world.
+namespace vanadium.bootstrap
+
+pub const SOURCE: str = r#"(function (native, preload) {
+  "use strict";
+  var P = Promise, stringify = JSON.stringify, parse = JSON.parse, E = Error, S = String,
+    create = Object.create, define = Object.defineProperty, freeze = Object.freeze,
+    keys = Object.keys, isArray = Array.isArray, apply = Reflect.apply,
+    log = console.error.bind(console), page = window;
+  var pending = create(null), next = 1;
+
+  native("ready", function (id, ok, payload) {
+    var entry = pending[id];
+    if (!entry) return;
+    delete pending[id];
+    if (ok !== "1") { entry.reject(new E(payload)); return; }
+    try { entry.resolve(parse(payload)); } catch (error) { entry.reject(error); }
+  });
+
+  var ipcRenderer = freeze({
+    send: function (channel, ...args) {
+      native("send", "0", S(channel), stringify(args));
+    },
+    invoke: function (channel, ...args) {
+      return new P(function (resolve, reject) {
+        var id = S(next++), entry = create(null);
+        entry.resolve = resolve;
+        entry.reject = reject;
+        pending[id] = entry;
+        try {
+          native("invoke", id, S(channel), stringify(args));
+        } catch (error) {
+          delete pending[id];
+          reject(error);
+        }
+      });
+    }
+  });
+
+  function put(target, key, value) {
+    var descriptor = create(null);
+    descriptor.value = value;
+    descriptor.enumerable = true;
+    define(target, key, descriptor);
+  }
+
+  function copy(value, depth) {
+    if (depth > 20) throw new E("contextBridge: the API is nested too deeply");
+    if (typeof value === "function") {
+      return freeze(function (...args) { return apply(value, undefined, args); });
+    }
+    if (value === null || typeof value !== "object") return value;
+    var result = isArray(value) ? [] : {}, names = keys(value);
+    for (var i = 0; i < names.length; i++) put(result, names[i], copy(value[names[i]], depth + 1));
+    return freeze(result);
+  }
+
+  var modules = freeze({
+    ipcRenderer: ipcRenderer,
+    contextBridge: freeze({
+      exposeInMainWorld: function (key, api) { put(page, S(key), copy(api, 0)); }
+    })
+  });
+
+  try {
+    preload(function require(name) {
+      if (name === "electron" || name === "vanadium") return modules;
+      throw new E("preload can only require 'electron'");
+    });
+  } catch (error) {
+    log("preload failed: " + (error && error.message));
+  }
+})"#

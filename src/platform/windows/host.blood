@@ -12,6 +12,7 @@ pub extern service Win32 {
     fn acquire_lock(lock: u64) = "AcquireSRWLockExclusive";
     fn release_lock(lock: u64) = "ReleaseSRWLockExclusive";
     fn module_path(module: u64, @ptr mut path: [u16], size: u32) -> u32 = "GetModuleFileNameW";
+    fn perf_counter(out: u64) -> i32 = "QueryPerformanceCounter";
     fn msg_wait(count: u32, handles: u64, ms: u32, mask: u32, flags: u32) -> u32 = "MsgWaitForMultipleObjectsEx";
 }
 
@@ -93,6 +94,15 @@ pub fn window_info(
     w.bounds = vanadium.cef.CefRect { x: CW_USEDEFAULT, y: CW_USEDEFAULT, width, height }
     w.runtime_style = CEF_RUNTIME_STYLE_ALLOY
     w
+}
+
+/// A number no earlier call on this machine returned, in any process since it booted.
+pub fn unique_ticks() -> u64 needs { std.Unsafe, Win32 } {
+    let cell = alloc(8u64)
+    let _ = Win32.perf_counter(cell)
+    let ticks = std.ffi.Ptr.from_raw<u64>(cell).read()
+    free(cell)
+    ticks
 }
 
 /// Sleeps until a window message arrives, or 10 ms for Chromium's own timers.

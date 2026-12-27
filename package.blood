@@ -20,6 +20,7 @@ Package {
             "ReleaseSRWLockExclusive",
             "GetModuleFileNameW",
             "MsgWaitForMultipleObjectsEx",
+            "QueryPerformanceCounter",
         ]
         windows: Link {
             lib_dirs: ["third_party/cef/156/Release"]

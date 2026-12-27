@@ -19,7 +19,7 @@ Current version: **0.1 Find You're Here**. Releases are named after Wolfsheim so
 | 0.6 | Closer Still | 8 | Auto updater | a built app updates itself from a local HTTP feed, with signature check | not started |
 | 0.7 | A New Starsystem Has Been Explored | 9 | Linux port | milestones 1-8 demos on Linux | not started |
 | 0.8 | Once in a Lifetime | 10 | macOS port | milestones 1-8 demos on macOS | not started |
-| 0.9 | Find You're Gone | 11 | Hardening and security review | the demos of every milestone pass on a clean machine; review findings fixed | not started |
+| 0.9 | Find You're Gone | 11 | Hardening and security review | the demos of every milestone pass on a clean machine; review findings fixed; spike true preload isolation (separate JS world through the DevTools protocol) | not started |
 | 1.0 | Kein Zurück | 12 | First stable release | build and run a new app from the published release by following the README | not started |
 
 A version ships when all its milestones are done. 0.1 and 0.9 are a pair: Find You're Gone

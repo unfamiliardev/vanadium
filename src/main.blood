@@ -16,7 +16,7 @@ pub fn main(sandbox: u64) -> i32 {
 }
 
 fn run(sandbox: u64) -> i32
-    needs { std.sys.Stdio, std.sys.Env, std.Unsafe, vanadium.Runtime }
+    needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.Unsafe, vanadium.Runtime }
     fails { std.sys.IoError }
 {
     if vanadium.run_helper_process(sandbox) is .Some(code) { return code }
@@ -31,11 +31,11 @@ fn run(sandbox: u64) -> i32
         std.sys.Stdio.write_out("event: $event\n")?
         match event {
             .Ready => {
-                open(mut app, .{ width: 1280i32, height: 800i32 }, "https://camconnecting.cam/")?
+                open(mut app, .{ width: 1280i32, height: 800i32, preload: "demo/preload.js" }, "https://camconnecting.cam/")?
                 if !app.serve_directory("demo") {
                     std.sys.Stdio.eprintln("vanadium: could not serve the demo folder")
                 }
-                open(mut app, .{ width: 480i32, height: 360i32, title: "Vanadium: app://", resizable: false }, "app://demo/index.html")?
+                open(mut app, .{ width: 480i32, height: 360i32, title: "Vanadium: app://", resizable: false, preload: "demo/preload.js" }, "app://demo/index.html")?
             }
             .WindowAllClosed => app.quit(),
             .Quit => break,
@@ -45,7 +45,7 @@ fn run(sandbox: u64) -> i32
 }
 
 fn open(mut app: vanadium.App, options: vanadium.WindowOptions, url: str)
-    needs { std.sys.Stdio, std.Unsafe, vanadium.Runtime }
+    needs { std.sys.Stdio, std.sys.Fs, std.Unsafe, vanadium.Runtime }
     fails { std.sys.IoError }
 {
     if vanadium.BrowserWindow.new(mut app, options) is .Some(window) {

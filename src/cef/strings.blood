@@ -1,0 +1,26 @@
+/// `cef_string_t` in both directions.
+namespace vanadium.cef
+
+/// The `length` UTF-16 units at `string`, a `cef_string_t *`; the string is not freed.
+pub fn units_of(string: u64) -> Vec<u16> needs { std.Unsafe } {
+    let units: Vec<u16> = []
+    if string == 0u64 { return units }
+    let text = std.ffi.Ptr.from_raw<CefString>(string).read()
+    if text.length == 0u64 { return units }
+    let p = std.ffi.Ptr.from_raw<u16>(text.str)
+    for i in 0u64..text.length { units.push(p.read_at(i)) }
+    units
+}
+
+/// Copies out and frees a `cef_string_userfree_t`. 0 is the empty string.
+pub fn take_string(owned: u64) -> str needs { std.Unsafe, Cef } {
+    if owned == 0u64 { return "" }
+    let text = std.utf16.utf16_to_utf8_lossy(units_of(owned))
+    Cef.userfree_string(owned)
+    text
+}
+
+/// Runs a method that returns a string CEF expects the caller to free.
+pub fn string_from(method: u64, object: u64) -> str needs { std.Unsafe, Cef, CefCall } {
+    take_string(CefCall.string_of(method, object))
+}
