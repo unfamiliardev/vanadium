@@ -1,4 +1,5 @@
-"""Draws docs/banner.svg: pixel art on a 320x96 grid, shaded with ordered (Bayer) dithering.
+"""Draws docs/banner.svg (pixel art on a 320x96 grid, shaded with ordered Bayer dithering) and
+the README badges in docs/badges/, which are local so that no outside service has to be up.
 
 Run from the repository root: python tools/gen_banner.py [preview.png]
 The SVG is made of crisp-edged rectangles only, so it needs no font and never blurs.
@@ -7,6 +8,14 @@ import math, pathlib, struct, sys, zlib
 
 W, H, SCALE = 320, 96, 4
 CODENAME = "0.1 Find You're Here"
+# file name: label, value, value color
+BADGES = {
+    "version": ("version", "0.1", "#c4101f"),
+    "platform": ("platform", "Windows x64", "#1f7a70"),
+    "blood": ("Blood", "0.0.25", "#8c1c30"),
+    "cef": ("CEF", "156", "#2f5fa8"),
+    "license": ("license", "MIT", "#55555f"),
+}
 ALT = "Vanadium 0.1, Find You're Here"
 
 BG = "#0b0809"
@@ -188,6 +197,23 @@ def png():
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
+def badge(label, value, color):
+    """A flat two-part badge. textLength pins the text width whatever font the reader has."""
+    text = [sum(3 if c in " .il" else 7 for c in t) for t in (label, value)]
+    left, right = text[0] + 14, text[1] + 14
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="20" role="img" aria-label="%s: %s">\n'
+        '<rect width="%d" height="20" fill="#1a1416"/><rect x="%d" width="%d" height="20" fill="%s"/>\n'
+        '<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">\n'
+        '<text x="%g" y="14" textLength="%d">%s</text><text x="%g" y="14" textLength="%d">%s</text>\n'
+        "</g>\n</svg>\n"
+    ) % (left + right, label, value, left, left, right, color,
+         left / 2, text[0], label, left + right / 2, text[1], value)
+
+
+pathlib.Path("docs/badges").mkdir(exist_ok=True)
+for name, parts in BADGES.items():
+    pathlib.Path("docs/badges/%s.svg" % name).write_text(badge(*parts), encoding="utf-8", newline="\n")
 pathlib.Path("docs/banner.svg").write_text(svg(), encoding="utf-8", newline="\n")
 if len(sys.argv) > 1:
     pathlib.Path(sys.argv[1]).write_bytes(png())

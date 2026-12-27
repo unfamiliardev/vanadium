@@ -5,11 +5,11 @@
 <h3>Desktop apps with <a href="https://github.com/anomalyco/blood">Blood</a> in place of Node.js, on a bundled Chromium</h3>
 
 <p>
-  <a href="#codenames-and-roadmap"><img src="https://img.shields.io/badge/version-0.1-c8172a?style=flat-square" alt="Version 0.1"></a>
-  <a href="#build-it"><img src="https://img.shields.io/badge/platform-Windows%20x64-2ea8a0?style=flat-square" alt="Windows x64"></a>
-  <a href="https://github.com/anomalyco/blood"><img src="https://img.shields.io/badge/Blood-0.0.25-a3324a?style=flat-square" alt="Blood 0.0.25"></a>
-  <a href="https://github.com/chromiumembedded/cef"><img src="https://img.shields.io/badge/CEF-156-4a7bd0?style=flat-square" alt="CEF 156"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-6b7280?style=flat-square" alt="MIT license"></a>
+  <a href="#codenames-and-roadmap"><img src="docs/badges/version.svg" alt="Version 0.1"></a>
+  <a href="#build-it"><img src="docs/badges/platform.svg" alt="Windows x64"></a>
+  <a href="https://github.com/anomalyco/blood"><img src="docs/badges/blood.svg" alt="Blood 0.0.25"></a>
+  <a href="https://github.com/chromiumembedded/cef"><img src="docs/badges/cef.svg" alt="CEF 156"></a>
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT license"></a>
 </p>
 
 <p>
