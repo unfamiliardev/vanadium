@@ -6,5 +6,5 @@ $cef = 'third_party\cef\156'
 New-Item -ItemType Directory -Force build | Out-Null
 Copy-Item "$cef\Resources\*" build -Recurse -Force
 Copy-Item "$cef\Release\*.dll", "$cef\Release\*.bin", "$cef\Release\*.json" build -Force
-blood build vanadium.main -o build\vanadium.exe
+blood build vanadium.demo.main -o build\vanadium.exe
 exit $LASTEXITCODE

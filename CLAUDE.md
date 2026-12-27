@@ -30,11 +30,14 @@ bash tools/check-layout.sh                                 # CEF struct layout v
 Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.exe`.
 
 ## Layout
-- `src/main.blood` startup; `src/cef/` bindings; `src/platform/windows/` everything OS-specific.
+- `src/app.blood` public API (`App`, `BrowserWindow`, events); `src/main.blood` demo (`vanadium.demo`);
+  `src/cef/` bindings; `src/platform/windows/` everything OS-specific.
 - `tools/gen_cef.py` generates `types.blood`, `cef_types.blood`, `src/layout/`, `tests/layout/layout.c`.
   Add a struct to its `STRUCTS` list, then run `check-layout.sh`. Never edit generated files.
 
 ## Decisions
+- Events are pulled, not subscribed: `match app.next_event()` (user's choice, 2026-12). No `app.on`.
+- `WindowOptions.width/height` are the page area (Electron defaults to the outer window).
 - CEF 156.0.35+gee5e2fa+chromium-156.0.8078.149, windows64 minimal, in `third_party/cef/156`
   (sha1 637c2ca5b4d0ba851a19dd906517ad4373f8eae6). Fallback if it fails on 1809: LTS 150.
 - No C shim so far. Callbacks are `@c_fn` + `@c_symbol` + `std.ffi.CFn`.
@@ -59,7 +62,9 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - Every object passed into a callback carries a reference: release it.
 - Window uses `CEF_RUNTIME_STYLE_ALLOY` (2) so there is no browser toolbar.
 - `no_sandbox = 1` until milestone 3.
-- Profile and `cef.log`: `%LOCALAPPDATA%\Vanadium\milestone1`.
+- Profile and `cef.log`: `%LOCALAPPDATA%\Vanadium\<name given to App.start>`.
+- `ready` = `on_context_initialized`. `create_browser_sync` then `load_url` on the main frame works.
+- Open browsers are kept in the state block (max 64); release in `on_before_close`.
 - CEF 156 runs on build 17763 (verified: page loaded, clean exit).
 - Calling `cef_run_message_loop` again after quitting it crashes in libcef (0x80000003). To keep
   control in Blood, poll `cef_do_message_loop_work` with a 10 ms `MsgWaitForMultipleObjectsEx`

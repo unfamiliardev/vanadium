@@ -18,6 +18,12 @@ STRUCTS = [
     ("cef_browser_settings_t", "CefBrowserSettings", "internal/cef_types.h", "common"),
     ("cef_client_t", "CefClient", "capi/cef_client_capi.h", "common"),
     ("cef_life_span_handler_t", "CefLifeSpanHandler", "capi/cef_life_span_handler_capi.h", "common"),
+    ("cef_app_t", "CefApp", "capi/cef_app_capi.h", "common"),
+    ("cef_browser_process_handler_t", "CefBrowserProcessHandler",
+     "capi/cef_browser_process_handler_capi.h", "common"),
+    ("cef_browser_t", "CefBrowser", "capi/cef_browser_capi.h", "common"),
+    ("cef_browser_host_t", "CefBrowserHost", "capi/cef_browser_capi.h", "common"),
+    ("cef_frame_t", "CefFrame", "capi/cef_frame_capi.h", "common"),
     ("cef_main_args_t", "CefMainArgs", "internal/cef_types_win.h", "windows"),
     ("cef_window_info_t", "CefWindowInfo", "internal/cef_types_win.h", "windows"),
 ]
@@ -157,7 +163,7 @@ pathlib.Path("src/layout/layout.blood").write_text(t, encoding="utf-8", newline=
 
 # C dumper
 c_src = "/* " + HEAD[3:].strip() + " */\n#include <stddef.h>\n#include <stdio.h>\n"
-for h in ["capi/cef_base_capi.h", "capi/cef_client_capi.h", "capi/cef_life_span_handler_capi.h"]:
+for h in sorted({h for _, _, h, _ in STRUCTS if h and h.startswith("capi/")}):
     c_src += '#include "include/%s"\n' % h
 c_src += "int main(void) {\n"
 for c, b, _, _ in STRUCTS:

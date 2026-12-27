@@ -2,7 +2,7 @@ Package {
     name: "vanadium"
     version: "0.1.0"
     src: "src"
-    entry: "vanadium.main"
+    entry: "vanadium.demo.main"
     ffi: Ffi {
         symbols: [
             "@indirect",
@@ -12,10 +12,12 @@ Package {
             "GetModuleHandleW",
             "GetProcessHeap",
             "HeapAlloc",
+            "HeapFree",
+            "MsgWaitForMultipleObjectsEx",
         ]
         windows: Link {
             lib_dirs: ["third_party/cef/156/Release"]
-            libs: ["libcef"]
+            libs: ["libcef", "user32"]
         }
     }
 }

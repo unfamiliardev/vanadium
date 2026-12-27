@@ -3,7 +3,7 @@
 Desktop apps with a main process written in [Blood](https://github.com/anomalyco/blood) instead of Node.js, on a bundled Chromium ([CEF](https://github.com/chromiumembedded/cef)). The goal is Electron's architecture and API names, adapted to Blood.
 
 > [!WARNING]
-> **Early work in progress.** Today Vanadium opens one window with one hard-coded page. There is no API for your own apps yet, and everything may change.
+> **Early work in progress.** Today Vanadium can open windows and load pages, and little else. Everything may change.
 
 > [!CAUTION]
 > **The Chromium sandbox is off.** A malicious page could reach your machine. Do not load sites you don't trust.
@@ -17,12 +17,33 @@ Desktop apps with a main process written in [Blood](https://github.com/anomalyco
 
 Tested on Windows 10 Enterprise LTSC 2019 (build 17763), x86-64, with Blood 0.0.25 and CEF 156.
 
-- A window drawn by the bundled Chromium, with no browser toolbar, loading `https://camconnecting.cam/`.
-- Closing the window shuts CEF down, exits with code 0 and leaves no processes behind.
+- `BrowserWindow` with `width`, `height`, `title` and `resizable`, plus `load_url`. Windows are drawn by the bundled Chromium with no browser toolbar.
+- The `ready`, `window-all-closed` and `quit` events, and `app.quit()`.
+- Quitting shuts CEF down, exits with code 0 and leaves no processes behind.
 - CEF calls straight into Blood. The app has no C or C++ code of its own.
 - The CEF structs Blood uses are checked against the C headers, size by size and offset by offset.
 
 Nothing else has been tested. Linux and macOS don't work yet.
+
+## What an app looks like
+
+Electron calls you back. Here your program asks for the next event and matches on it, so its state can live in ordinary local variables:
+
+```blood
+while true {
+    match app.next_event() {
+        .Ready => {
+            if vanadium.BrowserWindow.new(mut app, .{ width: 1280i32, height: 800i32 }) is .Some(window) {
+                window.load_url(app, "https://camconnecting.cam/")
+            }
+        }
+        .WindowAllClosed => app.quit(),
+        .Quit => break,
+    }
+}
+```
+
+[src/main.blood](src/main.blood) is the complete program, with two windows. Unlike Electron's default, `width` and `height` set the size of the page area, not including the window frame.
 
 ## Build it
 
@@ -65,8 +86,8 @@ To check the struct layouts, run `bash tools/check-layout.sh` in Git Bash.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Toolchain, C callbacks, one CEF window | Done |
-| 2 | `app` and `BrowserWindow` | Next |
-| 3 | Sandboxed renderers, custom protocols | Planned |
+| 2 | `app` and `BrowserWindow` | Done |
+| 3 | Sandboxed renderers, custom protocols | Next |
 | 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | Planned |
 | 5 | `Menu`, `Tray`, `dialog` | Planned |
 | 6 | `Notification`, `clipboard`, `shell`, DevTools | Planned |

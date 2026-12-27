@@ -5,25 +5,36 @@ pub extern service Win32 {
     fn module_handle(name: u64) -> u64 = "GetModuleHandleW";
     fn process_heap() -> u64 = "GetProcessHeap";
     fn heap_alloc(heap: u64, flags: u32, bytes: u64) -> u64 = "HeapAlloc";
+    fn heap_free(heap: u64, flags: u32, address: u64) -> i32 = "HeapFree";
     fn copy_u16(dst: u64, @ptr src: [u16], bytes: u64) = "RtlMoveMemory";
+    fn msg_wait(count: u32, handles: u64, ms: u32, mask: u32, flags: u32) -> u32 = "MsgWaitForMultipleObjectsEx";
 }
 
 const HEAP_ZERO_MEMORY: u32 = 0x0000_0008u32
 const WS_OVERLAPPEDWINDOW: u32 = 0x00CF_0000u32
+const WS_THICKFRAME: u32 = 0x0004_0000u32
+const WS_MAXIMIZEBOX: u32 = 0x0001_0000u32
 const WS_CLIPSIBLINGS: u32 = 0x0400_0000u32
 const WS_CLIPCHILDREN: u32 = 0x0200_0000u32
 const WS_VISIBLE: u32 = 0x1000_0000u32
 const CW_USEDEFAULT: i32 = -2147483648i32
 const CEF_RUNTIME_STYLE_ALLOY: i32 = 2i32
+const QS_ALLINPUT: u32 = 0x04FFu32
+const MWMO_INPUTAVAILABLE: u32 = 0x0004u32
 
-/// Zeroed memory that lives until the process exits.
+/// Zeroed memory. Lives until `free`, or until the process exits.
 pub fn alloc(bytes: u64) -> u64 needs { Win32 } {
     let p = Win32.heap_alloc(Win32.process_heap(), HEAP_ZERO_MEMORY, bytes)
     assert p != 0u64
     p
 }
 
-/// A NUL-terminated UTF-16 copy of `s` as a `cef_string_t` that CEF must not free.
+pub fn free(address: u64) needs { Win32 } {
+    let _ = Win32.heap_free(Win32.process_heap(), 0u32, address)
+}
+
+/// A NUL-terminated UTF-16 copy of `s` as a `cef_string_t` that CEF must not free. CEF copies
+/// the strings it is given, so the caller may `free(result.str)` after the call.
 pub fn cef_string(s: str) -> vanadium.cef.CefString needs { Win32 } {
     let units = std.utf16.utf8_to_utf16(s)
     let length = units.len()
@@ -39,18 +50,27 @@ pub fn main_args() -> vanadium.cef.CefMainArgs needs { Win32 } {
 }
 
 /// A plain top-level window: Alloy style, so no browser toolbar.
-pub fn window_info(title: str, width: i32, height: i32) -> vanadium.cef.CefWindowInfo needs { Win32 } {
+pub fn window_info(
+    title: vanadium.cef.CefString, width: i32, height: i32, resizable: bool,
+) -> vanadium.cef.CefWindowInfo {
+    let style = WS_OVERLAPPEDWINDOW
+    if !resizable { style = WS_OVERLAPPEDWINDOW - WS_THICKFRAME - WS_MAXIMIZEBOX }
     let w = vanadium.cef.zero_CefWindowInfo()
     w.size = std.mem.size_of<vanadium.cef.CefWindowInfo>()
-    w.window_name = cef_string(title)
-    w.style = WS_OVERLAPPEDWINDOW | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VISIBLE
+    w.window_name = title
+    w.style = style | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_VISIBLE
     w.bounds = vanadium.cef.CefRect { x: CW_USEDEFAULT, y: CW_USEDEFAULT, width, height }
     w.runtime_style = CEF_RUNTIME_STYLE_ALLOY
     w
 }
 
-/// Where Chromium keeps its profile.
-pub fn data_dir() -> str needs { std.sys.Env } {
+/// Sleeps until a window message arrives, or 10 ms for Chromium's own timers.
+pub fn wait_for_work() needs { Win32 } {
+    let _ = Win32.msg_wait(0u32, 0u64, 10u32, QS_ALLINPUT, MWMO_INPUTAVAILABLE)
+}
+
+/// Where Chromium keeps the profile of the app called `name`.
+pub fn data_dir(name: str) -> str needs { std.sys.Env } {
     let root = std.sys.Env.var("LOCALAPPDATA") ?? "."
-    "$root\\Vanadium\\milestone1"
+    "$root\\Vanadium\\$name"
 }

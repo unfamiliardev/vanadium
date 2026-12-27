@@ -1,0 +1,137 @@
+/// Electron's `app` and `BrowserWindow`.
+///
+/// Electron calls you back; here your program asks for the next event and matches on it, so
+/// its state can live in ordinary local variables. See `src/main.blood`.
+namespace vanadium
+
+pub bundle Runtime = { vanadium.cef.Cef, vanadium.cef.CefCall, vanadium.cef.Callbacks, vanadium.platform.Win32 }
+
+@derive(Copy, Eq, Show)
+pub enum Event {
+    /// CEF is up; windows can be created. Sent once, first.
+    Ready,
+    /// The last window was closed. Call `app.quit()` to exit.
+    WindowAllClosed,
+    /// Everything is shut down. Leave the loop.
+    Quit,
+}
+
+@derive(Copy)
+pub struct App {
+    priv state: u64
+    priv ready_sent: bool
+    priv had_window: bool
+    priv quitting: bool
+    priv done: bool
+}
+
+pub struct WindowOptions {
+    width: i32 = 800i32
+    height: i32 = 600i32
+    title: str = "Vanadium"
+    resizable: bool = true
+}
+
+@derive(Copy)
+pub struct BrowserWindow {
+    /// CEF's browser identifier, as Electron's `win.id`.
+    id: i32
+}
+
+/// Runs this process as one of Chromium's helper processes if it was started as one, and
+/// returns its exit code; `main` must then return it at once. `.None` in the main process.
+pub fn run_helper_process() -> Option<u8> needs { Runtime } {
+    // Must be the first CEF call: it fixes the struct layouts CEF will expect.
+    let _ = vanadium.cef.Cef.api_hash(vanadium.cef.API_VERSION, 0i32)
+    let code = vanadium.cef.Cef.execute_process(vanadium.platform.main_args(), 0u64, 0u64)
+    if code >= 0i32 { .Some(code.to_u8()) } else { .None }
+}
+
+/// Starts CEF. `name` chooses the profile folder. `.None` if CEF refused to start.
+pub fn App.start(name: str) -> Option<App> needs { Runtime, std.Unsafe, std.sys.Env } {
+    let state = vanadium.platform.alloc(vanadium.cef.state_bytes())
+    vanadium.cef.write_state(state)
+
+    let data = vanadium.platform.data_dir(name)
+    let settings = vanadium.cef.zero_CefSettings()
+    settings.size = std.mem.size_of<vanadium.cef.CefSettings>()
+    settings.no_sandbox = 1i32 // the sandbox is milestone 3
+    settings.root_cache_path = vanadium.platform.cef_string(data)
+    settings.log_file = vanadium.platform.cef_string("$data\\cef.log")
+
+    let args = vanadium.platform.main_args()
+    if vanadium.cef.Cef.initialize(args, settings, vanadium.cef.app_ptr(state), 0u64) != 1i32 {
+        return .None
+    }
+    .Some(App { state, ready_sent: false, had_window: false, quitting: false, done: false })
+}
+
+/// Runs Chromium until something happens that the program should know about.
+pub fn App.next_event(mut app: App) -> Event needs { Runtime, std.Unsafe } {
+    while true {
+        if app.done { return .Quit }
+        let open = vanadium.cef.open_windows(app.state)
+        if open > 0u64 { app.had_window = true }
+        if !app.ready_sent && vanadium.cef.context_ready(app.state) {
+            app.ready_sent = true
+            return .Ready
+        }
+        if app.quitting && open == 0u64 {
+            vanadium.cef.Cef.shutdown()
+            app.done = true
+            return .Quit
+        }
+        if !app.quitting && app.had_window && open == 0u64 {
+            app.had_window = false
+            return .WindowAllClosed
+        }
+        vanadium.cef.Cef.do_message_loop_work()
+        vanadium.platform.wait_for_work()
+    }
+    .Quit
+}
+
+/// Closes every window; `next_event` answers `.Quit` once they are gone.
+pub fn App.quit(mut app: App) needs { Runtime, std.Unsafe } {
+    if app.done { return }
+    app.quitting = true
+    for i in 0u64..vanadium.cef.MAX_WINDOWS {
+        let browser = vanadium.cef.browser_at(app.state, i)
+        if browser != 0u64 { vanadium.cef.close_browser(browser) }
+    }
+}
+
+/// Opens an empty window; follow with `load_url`. Only valid after `.Ready`. `.None` if CEF
+/// could not create it.
+pub fn BrowserWindow.new(mut app: App, options: WindowOptions) -> Option<BrowserWindow>
+    needs { Runtime, std.Unsafe }
+{
+    assert app.ready_sent && !app.done
+    if vanadium.cef.open_windows(app.state) >= vanadium.cef.MAX_WINDOWS { return .None }
+    let title = vanadium.platform.cef_string(options.title)
+    let window = vanadium.platform.window_info(title, options.width, options.height, options.resizable)
+    let settings = vanadium.cef.zero_CefBrowserSettings()
+    settings.size = std.mem.size_of<vanadium.cef.CefBrowserSettings>()
+    let browser = vanadium.cef.Cef.create_browser_sync(
+        window, vanadium.cef.client_ptr(app.state), vanadium.cef.zero_CefString(), settings, 0u64, 0u64,
+    )
+    vanadium.platform.free(title.str)
+    if browser == 0u64 { return .None }
+    let id = vanadium.cef.browser_id(browser)
+    vanadium.cef.release_ref(browser)
+    app.had_window = true
+    .Some(BrowserWindow { id })
+}
+
+/// Electron's `win.loadURL`. Does nothing if the window has been closed.
+pub fn BrowserWindow.load_url(window: BrowserWindow, app: App, url: str) needs { Runtime, std.Unsafe } {
+    if app.done { return }
+    for i in 0u64..vanadium.cef.MAX_WINDOWS {
+        let browser = vanadium.cef.browser_at(app.state, i)
+        if browser != 0u64 && vanadium.cef.browser_id(browser) == window.id {
+            let text = vanadium.platform.cef_string(url)
+            vanadium.cef.load_url(browser, text)
+            vanadium.platform.free(text.str)
+        }
+    }
+}

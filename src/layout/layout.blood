@@ -9,6 +9,11 @@ extern service Copy {
     fn copy_CefBrowserSettings(@ptr mut dst: [u8], src: vanadium.cef.CefBrowserSettings, n: u64) = "RtlMoveMemory";
     fn copy_CefClient(@ptr mut dst: [u8], src: vanadium.cef.CefClient, n: u64) = "RtlMoveMemory";
     fn copy_CefLifeSpanHandler(@ptr mut dst: [u8], src: vanadium.cef.CefLifeSpanHandler, n: u64) = "RtlMoveMemory";
+    fn copy_CefApp(@ptr mut dst: [u8], src: vanadium.cef.CefApp, n: u64) = "RtlMoveMemory";
+    fn copy_CefBrowserProcessHandler(@ptr mut dst: [u8], src: vanadium.cef.CefBrowserProcessHandler, n: u64) = "RtlMoveMemory";
+    fn copy_CefBrowser(@ptr mut dst: [u8], src: vanadium.cef.CefBrowser, n: u64) = "RtlMoveMemory";
+    fn copy_CefBrowserHost(@ptr mut dst: [u8], src: vanadium.cef.CefBrowserHost, n: u64) = "RtlMoveMemory";
+    fn copy_CefFrame(@ptr mut dst: [u8], src: vanadium.cef.CefFrame, n: u64) = "RtlMoveMemory";
     fn copy_CefMainArgs(@ptr mut dst: [u8], src: vanadium.cef.CefMainArgs, n: u64) = "RtlMoveMemory";
     fn copy_CefWindowInfo(@ptr mut dst: [u8], src: vanadium.cef.CefWindowInfo, n: u64) = "RtlMoveMemory";
 }
@@ -145,6 +150,163 @@ fn marked_CefLifeSpanHandler() -> vanadium.cef.CefLifeSpanHandler {
         on_after_created: 0x0101010101010101u64,
         do_close: 0x0101010101010101u64,
         on_before_close: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefApp() -> vanadium.cef.CefApp {
+    vanadium.cef.CefApp {
+        base: marked_CefBase(),
+        on_before_command_line_processing: 0x0101010101010101u64,
+        on_register_custom_schemes: 0x0101010101010101u64,
+        get_resource_bundle_handler: 0x0101010101010101u64,
+        get_browser_process_handler: 0x0101010101010101u64,
+        get_render_process_handler: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefBrowserProcessHandler() -> vanadium.cef.CefBrowserProcessHandler {
+    vanadium.cef.CefBrowserProcessHandler {
+        base: marked_CefBase(),
+        on_register_custom_preferences: 0x0101010101010101u64,
+        on_context_initialized: 0x0101010101010101u64,
+        on_before_child_process_launch: 0x0101010101010101u64,
+        on_already_running_app_relaunch: 0x0101010101010101u64,
+        on_schedule_message_pump_work: 0x0101010101010101u64,
+        get_default_client: 0x0101010101010101u64,
+        get_default_request_context_handler: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefBrowser() -> vanadium.cef.CefBrowser {
+    vanadium.cef.CefBrowser {
+        base: marked_CefBase(),
+        is_valid: 0x0101010101010101u64,
+        get_host: 0x0101010101010101u64,
+        can_go_back: 0x0101010101010101u64,
+        go_back: 0x0101010101010101u64,
+        can_go_forward: 0x0101010101010101u64,
+        go_forward: 0x0101010101010101u64,
+        is_loading: 0x0101010101010101u64,
+        reload: 0x0101010101010101u64,
+        reload_ignore_cache: 0x0101010101010101u64,
+        stop_load: 0x0101010101010101u64,
+        get_identifier: 0x0101010101010101u64,
+        is_same: 0x0101010101010101u64,
+        is_popup: 0x0101010101010101u64,
+        has_document: 0x0101010101010101u64,
+        get_main_frame: 0x0101010101010101u64,
+        get_focused_frame: 0x0101010101010101u64,
+        get_frame_by_identifier: 0x0101010101010101u64,
+        get_frame_by_name: 0x0101010101010101u64,
+        get_frame_count: 0x0101010101010101u64,
+        get_frame_identifiers: 0x0101010101010101u64,
+        get_frame_names: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefBrowserHost() -> vanadium.cef.CefBrowserHost {
+    vanadium.cef.CefBrowserHost {
+        base: marked_CefBase(),
+        get_browser: 0x0101010101010101u64,
+        close_browser: 0x0101010101010101u64,
+        try_close_browser: 0x0101010101010101u64,
+        is_ready_to_be_closed: 0x0101010101010101u64,
+        set_focus: 0x0101010101010101u64,
+        get_window_handle: 0x0101010101010101u64,
+        get_opener_window_handle: 0x0101010101010101u64,
+        get_opener_identifier: 0x0101010101010101u64,
+        has_view: 0x0101010101010101u64,
+        get_client: 0x0101010101010101u64,
+        get_request_context: 0x0101010101010101u64,
+        can_zoom: 0x0101010101010101u64,
+        zoom: 0x0101010101010101u64,
+        get_default_zoom_level: 0x0101010101010101u64,
+        get_zoom_level: 0x0101010101010101u64,
+        set_zoom_level: 0x0101010101010101u64,
+        run_file_dialog: 0x0101010101010101u64,
+        start_download: 0x0101010101010101u64,
+        download_image: 0x0101010101010101u64,
+        print: 0x0101010101010101u64,
+        print_to_pdf: 0x0101010101010101u64,
+        find: 0x0101010101010101u64,
+        stop_finding: 0x0101010101010101u64,
+        show_dev_tools: 0x0101010101010101u64,
+        close_dev_tools: 0x0101010101010101u64,
+        has_dev_tools: 0x0101010101010101u64,
+        send_dev_tools_message: 0x0101010101010101u64,
+        execute_dev_tools_method: 0x0101010101010101u64,
+        add_dev_tools_message_observer: 0x0101010101010101u64,
+        get_navigation_entries: 0x0101010101010101u64,
+        replace_misspelling: 0x0101010101010101u64,
+        add_word_to_dictionary: 0x0101010101010101u64,
+        is_window_rendering_disabled: 0x0101010101010101u64,
+        was_resized: 0x0101010101010101u64,
+        was_hidden: 0x0101010101010101u64,
+        notify_screen_info_changed: 0x0101010101010101u64,
+        invalidate: 0x0101010101010101u64,
+        send_external_begin_frame: 0x0101010101010101u64,
+        send_key_event: 0x0101010101010101u64,
+        send_mouse_click_event: 0x0101010101010101u64,
+        send_mouse_move_event: 0x0101010101010101u64,
+        send_mouse_wheel_event: 0x0101010101010101u64,
+        send_touch_event: 0x0101010101010101u64,
+        send_capture_lost_event: 0x0101010101010101u64,
+        notify_move_or_resize_started: 0x0101010101010101u64,
+        get_windowless_frame_rate: 0x0101010101010101u64,
+        set_windowless_frame_rate: 0x0101010101010101u64,
+        ime_set_composition: 0x0101010101010101u64,
+        ime_commit_text: 0x0101010101010101u64,
+        ime_finish_composing_text: 0x0101010101010101u64,
+        ime_cancel_composition: 0x0101010101010101u64,
+        drag_target_drag_enter: 0x0101010101010101u64,
+        drag_target_drag_over: 0x0101010101010101u64,
+        drag_target_drag_leave: 0x0101010101010101u64,
+        drag_target_drop: 0x0101010101010101u64,
+        drag_source_ended_at: 0x0101010101010101u64,
+        drag_source_system_drag_ended: 0x0101010101010101u64,
+        get_visible_navigation_entry: 0x0101010101010101u64,
+        set_accessibility_state: 0x0101010101010101u64,
+        set_auto_resize_enabled: 0x0101010101010101u64,
+        set_audio_muted: 0x0101010101010101u64,
+        is_audio_muted: 0x0101010101010101u64,
+        is_fullscreen: 0x0101010101010101u64,
+        exit_fullscreen: 0x0101010101010101u64,
+        can_execute_chrome_command: 0x0101010101010101u64,
+        execute_chrome_command: 0x0101010101010101u64,
+        is_render_process_unresponsive: 0x0101010101010101u64,
+        get_runtime_style: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefFrame() -> vanadium.cef.CefFrame {
+    vanadium.cef.CefFrame {
+        base: marked_CefBase(),
+        is_valid: 0x0101010101010101u64,
+        undo: 0x0101010101010101u64,
+        redo: 0x0101010101010101u64,
+        cut: 0x0101010101010101u64,
+        copy: 0x0101010101010101u64,
+        paste: 0x0101010101010101u64,
+        paste_and_match_style: 0x0101010101010101u64,
+        del: 0x0101010101010101u64,
+        select_all: 0x0101010101010101u64,
+        view_source: 0x0101010101010101u64,
+        get_source: 0x0101010101010101u64,
+        get_text: 0x0101010101010101u64,
+        load_request: 0x0101010101010101u64,
+        load_url: 0x0101010101010101u64,
+        execute_java_script: 0x0101010101010101u64,
+        is_main: 0x0101010101010101u64,
+        is_focused: 0x0101010101010101u64,
+        get_name: 0x0101010101010101u64,
+        get_identifier: 0x0101010101010101u64,
+        get_parent: 0x0101010101010101u64,
+        get_url: 0x0101010101010101u64,
+        get_browser: 0x0101010101010101u64,
+        get_v8_context: 0x0101010101010101u64,
+        visit_dom: 0x0101010101010101u64,
+        create_urlrequest: 0x0101010101010101u64,
+        send_process_message: 0x0101010101010101u64,
     }
 }
 
@@ -1120,6 +1282,1219 @@ fn dump_CefLifeSpanHandler() needs { std.sys.Stdio, Copy } fails { std.sys.IoErr
     }
 }
 
+fn dump_CefApp() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefApp>()
+    std.sys.Stdio.write_out("cef_app_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefApp()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut buf, s, n)
+        report("cef_app_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefApp()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut before, s, n)
+        s.on_before_command_line_processing = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut buf, s, n)
+        report("cef_app_t.on_before_command_line_processing", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefApp()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut before, s, n)
+        s.on_register_custom_schemes = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut buf, s, n)
+        report("cef_app_t.on_register_custom_schemes", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefApp()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut before, s, n)
+        s.get_resource_bundle_handler = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut buf, s, n)
+        report("cef_app_t.get_resource_bundle_handler", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefApp()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut before, s, n)
+        s.get_browser_process_handler = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut buf, s, n)
+        report("cef_app_t.get_browser_process_handler", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefApp()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut before, s, n)
+        s.get_render_process_handler = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefApp(mut buf, s, n)
+        report("cef_app_t.get_render_process_handler", before, buf)?
+    }
+}
+
+fn dump_CefBrowserProcessHandler() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefBrowserProcessHandler>()
+    std.sys.Stdio.write_out("cef_browser_process_handler_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.on_register_custom_preferences = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.on_register_custom_preferences", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.on_context_initialized = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.on_context_initialized", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.on_before_child_process_launch = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.on_before_child_process_launch", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.on_already_running_app_relaunch = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.on_already_running_app_relaunch", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.on_schedule_message_pump_work = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.on_schedule_message_pump_work", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.get_default_client = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.get_default_client", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserProcessHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut before, s, n)
+        s.get_default_request_context_handler = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserProcessHandler(mut buf, s, n)
+        report("cef_browser_process_handler_t.get_default_request_context_handler", before, buf)?
+    }
+}
+
+fn dump_CefBrowser() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefBrowser>()
+    std.sys.Stdio.write_out("cef_browser_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.is_valid = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.is_valid", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_host = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_host", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.can_go_back = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.can_go_back", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.go_back = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.go_back", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.can_go_forward = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.can_go_forward", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.go_forward = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.go_forward", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.is_loading = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.is_loading", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.reload = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.reload", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.reload_ignore_cache = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.reload_ignore_cache", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.stop_load = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.stop_load", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_identifier = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_identifier", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.is_same = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.is_same", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.is_popup = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.is_popup", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.has_document = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.has_document", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_main_frame = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_main_frame", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_focused_frame = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_focused_frame", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_frame_by_identifier = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_frame_by_identifier", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_frame_by_name = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_frame_by_name", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_frame_count = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_frame_count", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_frame_identifiers = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_frame_identifiers", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowser()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut before, s, n)
+        s.get_frame_names = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowser(mut buf, s, n)
+        report("cef_browser_t.get_frame_names", before, buf)?
+    }
+}
+
+fn dump_CefBrowserHost() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefBrowserHost>()
+    std.sys.Stdio.write_out("cef_browser_host_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_browser = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_browser", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.close_browser = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.close_browser", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.try_close_browser = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.try_close_browser", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.is_ready_to_be_closed = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.is_ready_to_be_closed", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.set_focus = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.set_focus", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_window_handle = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_window_handle", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_opener_window_handle = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_opener_window_handle", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_opener_identifier = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_opener_identifier", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.has_view = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.has_view", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_client = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_client", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_request_context = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_request_context", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.can_zoom = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.can_zoom", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.zoom = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.zoom", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_default_zoom_level = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_default_zoom_level", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_zoom_level = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_zoom_level", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.set_zoom_level = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.set_zoom_level", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.run_file_dialog = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.run_file_dialog", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.start_download = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.start_download", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.download_image = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.download_image", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.print = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.print", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.print_to_pdf = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.print_to_pdf", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.find = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.find", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.stop_finding = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.stop_finding", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.show_dev_tools = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.show_dev_tools", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.close_dev_tools = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.close_dev_tools", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.has_dev_tools = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.has_dev_tools", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_dev_tools_message = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_dev_tools_message", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.execute_dev_tools_method = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.execute_dev_tools_method", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.add_dev_tools_message_observer = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.add_dev_tools_message_observer", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_navigation_entries = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_navigation_entries", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.replace_misspelling = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.replace_misspelling", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.add_word_to_dictionary = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.add_word_to_dictionary", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.is_window_rendering_disabled = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.is_window_rendering_disabled", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.was_resized = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.was_resized", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.was_hidden = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.was_hidden", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.notify_screen_info_changed = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.notify_screen_info_changed", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.invalidate = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.invalidate", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_external_begin_frame = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_external_begin_frame", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_key_event = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_key_event", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_mouse_click_event = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_mouse_click_event", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_mouse_move_event = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_mouse_move_event", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_mouse_wheel_event = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_mouse_wheel_event", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_touch_event = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_touch_event", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.send_capture_lost_event = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.send_capture_lost_event", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.notify_move_or_resize_started = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.notify_move_or_resize_started", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_windowless_frame_rate = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_windowless_frame_rate", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.set_windowless_frame_rate = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.set_windowless_frame_rate", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.ime_set_composition = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.ime_set_composition", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.ime_commit_text = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.ime_commit_text", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.ime_finish_composing_text = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.ime_finish_composing_text", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.ime_cancel_composition = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.ime_cancel_composition", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.drag_target_drag_enter = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.drag_target_drag_enter", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.drag_target_drag_over = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.drag_target_drag_over", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.drag_target_drag_leave = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.drag_target_drag_leave", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.drag_target_drop = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.drag_target_drop", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.drag_source_ended_at = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.drag_source_ended_at", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.drag_source_system_drag_ended = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.drag_source_system_drag_ended", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_visible_navigation_entry = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_visible_navigation_entry", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.set_accessibility_state = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.set_accessibility_state", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.set_auto_resize_enabled = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.set_auto_resize_enabled", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.set_audio_muted = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.set_audio_muted", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.is_audio_muted = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.is_audio_muted", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.is_fullscreen = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.is_fullscreen", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.exit_fullscreen = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.exit_fullscreen", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.can_execute_chrome_command = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.can_execute_chrome_command", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.execute_chrome_command = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.execute_chrome_command", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.is_render_process_unresponsive = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.is_render_process_unresponsive", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBrowserHost()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut before, s, n)
+        s.get_runtime_style = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBrowserHost(mut buf, s, n)
+        report("cef_browser_host_t.get_runtime_style", before, buf)?
+    }
+}
+
+fn dump_CefFrame() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefFrame>()
+    std.sys.Stdio.write_out("cef_frame_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.is_valid = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.is_valid", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.undo = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.undo", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.redo = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.redo", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.cut = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.cut", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.copy = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.copy", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.paste = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.paste", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.paste_and_match_style = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.paste_and_match_style", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.del = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.del", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.select_all = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.select_all", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.view_source = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.view_source", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_source = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_source", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_text = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_text", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.load_request = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.load_request", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.load_url = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.load_url", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.execute_java_script = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.execute_java_script", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.is_main = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.is_main", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.is_focused = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.is_focused", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_name = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_name", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_identifier = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_identifier", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_parent = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_parent", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_url = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_url", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_browser = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_browser", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.get_v8_context = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.get_v8_context", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.visit_dom = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.visit_dom", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.create_urlrequest = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.create_urlrequest", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefFrame()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut before, s, n)
+        s.send_process_message = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefFrame(mut buf, s, n)
+        report("cef_frame_t.send_process_message", before, buf)?
+    }
+}
+
 fn dump_CefMainArgs() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
     let n = std.mem.size_of<vanadium.cef.CefMainArgs>()
     std.sys.Stdio.write_out("cef_main_args_t size $n\n")?
@@ -1256,6 +2631,11 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         dump_CefBrowserSettings()?
         dump_CefClient()?
         dump_CefLifeSpanHandler()?
+        dump_CefApp()?
+        dump_CefBrowserProcessHandler()?
+        dump_CefBrowser()?
+        dump_CefBrowserHost()?
+        dump_CefFrame()?
         dump_CefMainArgs()?
         dump_CefWindowInfo()?
     }

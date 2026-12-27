@@ -277,3 +277,322 @@ pub fn zero_CefLifeSpanHandler() -> CefLifeSpanHandler {
         on_before_close: 0u64,
     }
 }
+
+/// `cef_app_t`
+@repr(C)
+@derive(Copy)
+pub struct CefApp {
+    base: CefBase
+    on_before_command_line_processing: u64
+    on_register_custom_schemes: u64
+    get_resource_bundle_handler: u64
+    get_browser_process_handler: u64
+    get_render_process_handler: u64
+}
+
+pub fn zero_CefApp() -> CefApp {
+    CefApp {
+        base: zero_CefBase(),
+        on_before_command_line_processing: 0u64,
+        on_register_custom_schemes: 0u64,
+        get_resource_bundle_handler: 0u64,
+        get_browser_process_handler: 0u64,
+        get_render_process_handler: 0u64,
+    }
+}
+
+/// `cef_browser_process_handler_t`
+@repr(C)
+@derive(Copy)
+pub struct CefBrowserProcessHandler {
+    base: CefBase
+    on_register_custom_preferences: u64
+    on_context_initialized: u64
+    on_before_child_process_launch: u64
+    on_already_running_app_relaunch: u64
+    on_schedule_message_pump_work: u64
+    get_default_client: u64
+    get_default_request_context_handler: u64
+}
+
+pub fn zero_CefBrowserProcessHandler() -> CefBrowserProcessHandler {
+    CefBrowserProcessHandler {
+        base: zero_CefBase(),
+        on_register_custom_preferences: 0u64,
+        on_context_initialized: 0u64,
+        on_before_child_process_launch: 0u64,
+        on_already_running_app_relaunch: 0u64,
+        on_schedule_message_pump_work: 0u64,
+        get_default_client: 0u64,
+        get_default_request_context_handler: 0u64,
+    }
+}
+
+/// `cef_browser_t`
+@repr(C)
+@derive(Copy)
+pub struct CefBrowser {
+    base: CefBase
+    is_valid: u64
+    get_host: u64
+    can_go_back: u64
+    go_back: u64
+    can_go_forward: u64
+    go_forward: u64
+    is_loading: u64
+    reload: u64
+    reload_ignore_cache: u64
+    stop_load: u64
+    get_identifier: u64
+    is_same: u64
+    is_popup: u64
+    has_document: u64
+    get_main_frame: u64
+    get_focused_frame: u64
+    get_frame_by_identifier: u64
+    get_frame_by_name: u64
+    get_frame_count: u64
+    get_frame_identifiers: u64
+    get_frame_names: u64
+}
+
+pub fn zero_CefBrowser() -> CefBrowser {
+    CefBrowser {
+        base: zero_CefBase(),
+        is_valid: 0u64,
+        get_host: 0u64,
+        can_go_back: 0u64,
+        go_back: 0u64,
+        can_go_forward: 0u64,
+        go_forward: 0u64,
+        is_loading: 0u64,
+        reload: 0u64,
+        reload_ignore_cache: 0u64,
+        stop_load: 0u64,
+        get_identifier: 0u64,
+        is_same: 0u64,
+        is_popup: 0u64,
+        has_document: 0u64,
+        get_main_frame: 0u64,
+        get_focused_frame: 0u64,
+        get_frame_by_identifier: 0u64,
+        get_frame_by_name: 0u64,
+        get_frame_count: 0u64,
+        get_frame_identifiers: 0u64,
+        get_frame_names: 0u64,
+    }
+}
+
+/// `cef_browser_host_t`
+@repr(C)
+@derive(Copy)
+pub struct CefBrowserHost {
+    base: CefBase
+    get_browser: u64
+    close_browser: u64
+    try_close_browser: u64
+    is_ready_to_be_closed: u64
+    set_focus: u64
+    get_window_handle: u64
+    get_opener_window_handle: u64
+    get_opener_identifier: u64
+    has_view: u64
+    get_client: u64
+    get_request_context: u64
+    can_zoom: u64
+    zoom: u64
+    get_default_zoom_level: u64
+    get_zoom_level: u64
+    set_zoom_level: u64
+    run_file_dialog: u64
+    start_download: u64
+    download_image: u64
+    print: u64
+    print_to_pdf: u64
+    find: u64
+    stop_finding: u64
+    show_dev_tools: u64
+    close_dev_tools: u64
+    has_dev_tools: u64
+    send_dev_tools_message: u64
+    execute_dev_tools_method: u64
+    add_dev_tools_message_observer: u64
+    get_navigation_entries: u64
+    replace_misspelling: u64
+    add_word_to_dictionary: u64
+    is_window_rendering_disabled: u64
+    was_resized: u64
+    was_hidden: u64
+    notify_screen_info_changed: u64
+    invalidate: u64
+    send_external_begin_frame: u64
+    send_key_event: u64
+    send_mouse_click_event: u64
+    send_mouse_move_event: u64
+    send_mouse_wheel_event: u64
+    send_touch_event: u64
+    send_capture_lost_event: u64
+    notify_move_or_resize_started: u64
+    get_windowless_frame_rate: u64
+    set_windowless_frame_rate: u64
+    ime_set_composition: u64
+    ime_commit_text: u64
+    ime_finish_composing_text: u64
+    ime_cancel_composition: u64
+    drag_target_drag_enter: u64
+    drag_target_drag_over: u64
+    drag_target_drag_leave: u64
+    drag_target_drop: u64
+    drag_source_ended_at: u64
+    drag_source_system_drag_ended: u64
+    get_visible_navigation_entry: u64
+    set_accessibility_state: u64
+    set_auto_resize_enabled: u64
+    set_audio_muted: u64
+    is_audio_muted: u64
+    is_fullscreen: u64
+    exit_fullscreen: u64
+    can_execute_chrome_command: u64
+    execute_chrome_command: u64
+    is_render_process_unresponsive: u64
+    get_runtime_style: u64
+}
+
+pub fn zero_CefBrowserHost() -> CefBrowserHost {
+    CefBrowserHost {
+        base: zero_CefBase(),
+        get_browser: 0u64,
+        close_browser: 0u64,
+        try_close_browser: 0u64,
+        is_ready_to_be_closed: 0u64,
+        set_focus: 0u64,
+        get_window_handle: 0u64,
+        get_opener_window_handle: 0u64,
+        get_opener_identifier: 0u64,
+        has_view: 0u64,
+        get_client: 0u64,
+        get_request_context: 0u64,
+        can_zoom: 0u64,
+        zoom: 0u64,
+        get_default_zoom_level: 0u64,
+        get_zoom_level: 0u64,
+        set_zoom_level: 0u64,
+        run_file_dialog: 0u64,
+        start_download: 0u64,
+        download_image: 0u64,
+        print: 0u64,
+        print_to_pdf: 0u64,
+        find: 0u64,
+        stop_finding: 0u64,
+        show_dev_tools: 0u64,
+        close_dev_tools: 0u64,
+        has_dev_tools: 0u64,
+        send_dev_tools_message: 0u64,
+        execute_dev_tools_method: 0u64,
+        add_dev_tools_message_observer: 0u64,
+        get_navigation_entries: 0u64,
+        replace_misspelling: 0u64,
+        add_word_to_dictionary: 0u64,
+        is_window_rendering_disabled: 0u64,
+        was_resized: 0u64,
+        was_hidden: 0u64,
+        notify_screen_info_changed: 0u64,
+        invalidate: 0u64,
+        send_external_begin_frame: 0u64,
+        send_key_event: 0u64,
+        send_mouse_click_event: 0u64,
+        send_mouse_move_event: 0u64,
+        send_mouse_wheel_event: 0u64,
+        send_touch_event: 0u64,
+        send_capture_lost_event: 0u64,
+        notify_move_or_resize_started: 0u64,
+        get_windowless_frame_rate: 0u64,
+        set_windowless_frame_rate: 0u64,
+        ime_set_composition: 0u64,
+        ime_commit_text: 0u64,
+        ime_finish_composing_text: 0u64,
+        ime_cancel_composition: 0u64,
+        drag_target_drag_enter: 0u64,
+        drag_target_drag_over: 0u64,
+        drag_target_drag_leave: 0u64,
+        drag_target_drop: 0u64,
+        drag_source_ended_at: 0u64,
+        drag_source_system_drag_ended: 0u64,
+        get_visible_navigation_entry: 0u64,
+        set_accessibility_state: 0u64,
+        set_auto_resize_enabled: 0u64,
+        set_audio_muted: 0u64,
+        is_audio_muted: 0u64,
+        is_fullscreen: 0u64,
+        exit_fullscreen: 0u64,
+        can_execute_chrome_command: 0u64,
+        execute_chrome_command: 0u64,
+        is_render_process_unresponsive: 0u64,
+        get_runtime_style: 0u64,
+    }
+}
+
+/// `cef_frame_t`
+@repr(C)
+@derive(Copy)
+pub struct CefFrame {
+    base: CefBase
+    is_valid: u64
+    undo: u64
+    redo: u64
+    cut: u64
+    copy: u64
+    paste: u64
+    paste_and_match_style: u64
+    del: u64
+    select_all: u64
+    view_source: u64
+    get_source: u64
+    get_text: u64
+    load_request: u64
+    load_url: u64
+    execute_java_script: u64
+    is_main: u64
+    is_focused: u64
+    get_name: u64
+    get_identifier: u64
+    get_parent: u64
+    get_url: u64
+    get_browser: u64
+    get_v8_context: u64
+    visit_dom: u64
+    create_urlrequest: u64
+    send_process_message: u64
+}
+
+pub fn zero_CefFrame() -> CefFrame {
+    CefFrame {
+        base: zero_CefBase(),
+        is_valid: 0u64,
+        undo: 0u64,
+        redo: 0u64,
+        cut: 0u64,
+        copy: 0u64,
+        paste: 0u64,
+        paste_and_match_style: 0u64,
+        del: 0u64,
+        select_all: 0u64,
+        view_source: 0u64,
+        get_source: 0u64,
+        get_text: 0u64,
+        load_request: 0u64,
+        load_url: 0u64,
+        execute_java_script: 0u64,
+        is_main: 0u64,
+        is_focused: 0u64,
+        get_name: 0u64,
+        get_identifier: 0u64,
+        get_parent: 0u64,
+        get_url: 0u64,
+        get_browser: 0u64,
+        get_v8_context: 0u64,
+        visit_dom: 0u64,
+        create_urlrequest: 0u64,
+        send_process_message: 0u64,
+    }
+}

@@ -1,59 +1,50 @@
-/// Milestone 1: one CEF window showing a page; closing it exits with code 0.
+/// Milestone 2 demo: two windows with different options; closing both quits.
 ///
 /// CEF starts its helper processes by running this same executable again, so everything
-/// before `execute_process` returns runs in every process.
-namespace vanadium
+/// before `run_helper_process` runs in every process.
+namespace vanadium.demo
 
-const URL: str = "https://camconnecting.cam/"
+const PAGE: str = "data:text/html,<body style='background:%23223;color:%23eee;font:32px sans-serif'><p>Second window: 480 by 360, not resizable."
 
 pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
     provide { std.Unsafe } {
-        provide { vanadium.cef.Cef, vanadium.cef.Callbacks, vanadium.platform.Win32 } { run()? }
+        provide { vanadium.Runtime } { run()? }
     }
 }
 
 fn run() -> u8
-    needs {
-        std.sys.Stdio, std.sys.Env, std.Unsafe,
-        vanadium.cef.Cef, vanadium.cef.Callbacks, vanadium.platform.Win32,
-    }
+    needs { std.sys.Stdio, std.sys.Env, std.Unsafe, vanadium.Runtime }
     fails { std.sys.IoError }
 {
-    // Must be the first CEF call: it fixes the struct layouts CEF will expect.
-    let _ = vanadium.cef.Cef.api_hash(vanadium.cef.API_VERSION, 0i32)
+    if vanadium.run_helper_process() is .Some(code) { return code }
 
-    let args = vanadium.platform.main_args()
-    let child = vanadium.cef.Cef.execute_process(args, 0u64, 0u64)
-    if child >= 0i32 { return child.to_u8() }
-
-    let data = vanadium.platform.data_dir()
-    let settings = vanadium.cef.zero_CefSettings()
-    settings.size = std.mem.size_of<vanadium.cef.CefSettings>()
-    settings.no_sandbox = 1i32 // the sandbox is milestone 3
-    settings.root_cache_path = vanadium.platform.cef_string(data)
-    settings.log_file = vanadium.platform.cef_string("$data\\cef.log")
-    if vanadium.cef.Cef.initialize(args, settings, 0u64, 0u64) != 1i32 {
-        let code = vanadium.cef.Cef.exit_code()
-        std.sys.Stdio.eprintln("vanadium: cef_initialize failed, CEF exit code $code")
+    let .Some(app) = vanadium.App.start("demo") else {
+        std.sys.Stdio.eprintln("vanadium: CEF failed to start")
         return 1u8
     }
-
-    let handlers = vanadium.platform.alloc(std.mem.size_of<vanadium.cef.Handlers>())
-    vanadium.cef.write_handlers(handlers)
-
-    let browser = vanadium.cef.zero_CefBrowserSettings()
-    browser.size = std.mem.size_of<vanadium.cef.CefBrowserSettings>()
-    let window = vanadium.platform.window_info("Vanadium", 1280i32, 800i32)
-    let url = vanadium.platform.cef_string(URL)
-    if vanadium.cef.Cef.create_browser(window, handlers, url, browser, 0u64, 0u64) != 1i32 {
-        std.sys.Stdio.eprintln("vanadium: could not create the browser")
-        vanadium.cef.Cef.shutdown()
-        return 1u8
+    while true {
+        let event = app.next_event()
+        std.sys.Stdio.write_out("event: $event\n")?
+        match event {
+            .Ready => {
+                open(mut app, .{ width: 1280i32, height: 800i32 }, "https://camconnecting.cam/")?
+                open(mut app, .{ width: 480i32, height: 360i32, title: "Vanadium: second", resizable: false }, PAGE)?
+            }
+            .WindowAllClosed => app.quit(),
+            .Quit => break,
+        }
     }
-    std.sys.Stdio.write_out("vanadium: window open, loading $URL\n")?
-
-    vanadium.cef.Cef.run_message_loop()
-    vanadium.cef.Cef.shutdown()
-    std.sys.Stdio.write_out("vanadium: window closed, CEF shut down\n")?
     0u8
+}
+
+fn open(mut app: vanadium.App, options: vanadium.WindowOptions, url: str)
+    needs { std.sys.Stdio, std.Unsafe, vanadium.Runtime }
+    fails { std.sys.IoError }
+{
+    if vanadium.BrowserWindow.new(mut app, options) is .Some(window) {
+        window.load_url(app, url)
+        std.sys.Stdio.write_out("window ${window.id}: \"${options.title}\" ${options.width}x${options.height}\n")?
+    } else {
+        std.sys.Stdio.eprintln("vanadium: could not create a window")
+    }
 }
