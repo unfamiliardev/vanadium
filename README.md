@@ -1,0 +1,75 @@
+# Vanadium
+
+Desktop apps with a main process written in [Blood](https://github.com/anomalyco/blood) instead of Node.js, on a bundled Chromium ([CEF](https://github.com/chromiumembedded/cef)). The goal is Electron's architecture and API names, adapted to Blood.
+
+> [!WARNING]
+> **Early work in progress.** Today Vanadium opens one window with one hard-coded page. There is no API for your own apps yet, and everything may change.
+
+> [!CAUTION]
+> **The Chromium sandbox is off.** A malicious page could reach your machine. Do not load sites you don't trust.
+
+![A Vanadium window showing camconnecting.cam](docs/screenshot.png)
+
+## What works
+
+Tested on Windows 10 Enterprise LTSC 2019 (build 17763), x86-64, with Blood 0.0.25 and CEF 156.
+
+- A window drawn by the bundled Chromium, with no browser toolbar, loading `https://camconnecting.cam/`.
+- Closing the window shuts CEF down, exits with code 0 and leaves no processes behind.
+- CEF calls straight into Blood. The app has no C or C++ code of its own.
+- The CEF structs Blood uses are checked against the C headers, size by size and offset by offset.
+
+Nothing else has been tested. Linux and macOS don't work yet.
+
+## Build it
+
+### 1. Install the tools
+
+You need:
+
+- **Blood 0.0.25**, from its [install script](https://github.com/anomalyco/blood/blob/v0.0.25/tools/install/install.ps1): `.\install.ps1 -Version 0.0.25`
+- **LLVM** (clang and lld-link): `scoop install llvm`
+- **Visual Studio 2022 Build Tools** with the C++ workload and a Windows SDK: run [`vs_BuildTools.exe`](https://aka.ms/vs/17/release/vs_BuildTools.exe) with `--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended`
+- **Python 3.12 or newer**
+
+### 2. Get CEF
+
+In PowerShell, from the repository root:
+
+```powershell
+$name = 'cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_windows64_minimal'
+New-Item -ItemType Directory -Force third_party\dl, third_party\cef | Out-Null
+curl.exe -fL "https://cef-builds.spotifycdn.com/$($name.Replace('+','%2B')).tar.xz" -o "third_party\dl\$name.tar.xz"
+
+# must print True
+(Get-FileHash "third_party\dl\$name.tar.xz" -Algorithm SHA1).Hash -eq '637c2ca5b4d0ba851a19dd906517ad4373f8eae6'
+
+python -I -c "import sys, tarfile; tarfile.open(sys.argv[1]).extractall('third_party/cef', filter='data')" "third_party\dl\$name.tar.xz"
+Rename-Item "third_party\cef\$name" 156
+```
+
+### 3. Build and run
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build.ps1
+.\build\vanadium.exe
+```
+
+To check the struct layouts, run `bash tools/check-layout.sh` in Git Bash.
+
+## Roadmap
+
+| # | Milestone | Status |
+|---|---|---|
+| 1 | Toolchain, C callbacks, one CEF window | Done |
+| 2 | `app` and `BrowserWindow` | Next |
+| 3 | Sandboxed renderers, custom protocols | Planned |
+| 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | Planned |
+| 5 | `Menu`, `Tray`, `dialog` | Planned |
+| 6 | `Notification`, `clipboard`, `shell`, DevTools | Planned |
+| 7 | `vanadium new`, `dev` and `build` commands | Planned |
+| 8 | Auto updater | Planned |
+| 9 | Linux | Planned |
+| 10 | macOS | Planned |
+
+Each milestone ends with a demo you can run. Details are in [ROADMAP.md](ROADMAP.md).
