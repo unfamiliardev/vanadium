@@ -12,7 +12,7 @@ pub const MAX_DEPTH: u64 = 64u64
 pub fn channel(units: [u16]) -> Option<str> {
     if units.len() == 0u64 || units.len() > MAX_CHANNEL_UNITS { return .None }
     for i in 0u64..units.len() {
-        if units[i] < 32u16 || units[i] == 127u16 { return .None }
+        if units[i] < 32u16 || (units[i] >= 127u16 && units[i] < 160u16) { return .None }
     }
     text(units)
 }

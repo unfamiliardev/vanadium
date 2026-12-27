@@ -26,6 +26,8 @@ pub extern service Cef {
 pub extern service CefCall {
     @indirect fn release(fp: u64, object: u64) -> i32;
     @indirect fn add_ref(fp: u64, object: u64);
+    /// `is_same`: takes over the reference of `that`.
+    @indirect fn same(fp: u64, object: u64, that: u64) -> i32;
     @indirect fn get_identifier(fp: u64, browser: u64) -> i32;
     /// `get_host` and `get_main_frame`: the result carries a reference.
     @indirect fn get_object(fp: u64, browser: u64) -> u64;

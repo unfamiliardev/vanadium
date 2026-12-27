@@ -83,6 +83,8 @@ test "channel names" {
     assert channel(units("a\nb")) is .None
     let nul: Vec<u16> = [97u16, 0u16]
     assert channel(nul) is .None
+    let c1: Vec<u16> = [0x9Bu16]
+    assert channel(c1) is .None
     let lone: Vec<u16> = [0xD800u16]
     assert channel(lone) is .None
 }

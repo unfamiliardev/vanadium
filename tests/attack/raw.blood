@@ -1,0 +1,167 @@
+/// TEST BUILD ONLY. Stands in for a compromised renderer: gives every frame `__raw(n)`, which
+/// sends the browser process the `n`th crafted message. `tools/test-attack.sh` adds this file
+/// to a copy of the sources; the app never contains it.
+namespace vanadium.cef
+
+extern service Raw {
+    fn current_context() -> u64 = "cef_v8_context_get_current_context";
+    @indirect fn list_set_int(fp: u64, list: u64, index: u64, value: i32) -> i32;
+    @indirect fn list_set_null(fp: u64, list: u64, index: u64) -> i32;
+}
+
+pub extern service RawCallbacks {
+    @c_symbol("vanadium_raw_execute")
+    fn execute() -> std.ffi.CFn<fn(u64, u64, u64, u64, u64, u64, u64) -> i32>;
+}
+
+pub fn install_raw(context: u64)
+    needs { std.Unsafe, Cef, CefCall, Callbacks, RawCallbacks, vanadium.platform.Win32 }
+{
+    let block = vanadium.platform.alloc(std.mem.size_of<CefV8Handler>())
+    let handler = zero_CefV8Handler()
+    handler.base = base(std.mem.size_of<CefV8Handler>())
+    handler.execute = RawCallbacks.execute().raw()
+    std.ffi.MutPtr.from_raw<CefV8Handler>(block).write(handler)
+
+    let source = vanadium.platform.cef_string("(function (f) { window.__raw = f; })")
+    let install = evaluate(context, source)
+    vanadium.platform.free(source.str)
+    let name = vanadium.platform.cef_string("raw")
+    let arguments = vanadium.platform.alloc(8u64)
+    store_u64(arguments, Cef.v8_function(name, block))
+    vanadium.platform.free(name.str)
+    let vtable = std.ffi.Ptr.from_raw<CefV8Value>(install).read()
+    add_ref_to(context)
+    let result = CefCall.call_function(vtable.execute_function_with_context, install, context, 0u64, 1u64, arguments)
+    if result != 0u64 { release_ref(result) }
+    vanadium.platform.free(arguments)
+    release_ref(install)
+}
+
+/// One entry of a crafted argument list.
+enum Value {
+    Text(str),
+    Units(Vec<u16>),
+    Int,
+    Null,
+}
+
+fn repeat(piece: str, times: u64) -> str {
+    let out: str = ""
+    for _ in 0u64..times { out.push(piece) }
+    out
+}
+
+fn send_raw(frame: u64, name: str, values: Vec<Value>)
+    needs { std.Unsafe, Cef, CefCall, Raw, vanadium.platform.Win32 }
+{
+    let text = vanadium.platform.cef_string(name)
+    let message = Cef.process_message_create(text)
+    vanadium.platform.free(text.str)
+    let message_vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
+    let list = CefCall.string_of(message_vtable.get_argument_list, message)
+    let vtable = std.ffi.Ptr.from_raw<CefListValue>(list).read()
+    for i in 0u64..values.len() {
+        match values[i] {
+            .Text(s) => {
+                let value = vanadium.platform.cef_string(s)
+                let _ = CefCall.list_set_string(vtable.set_string, list, i, value)
+                vanadium.platform.free(value.str)
+            }
+            .Units(units) => {
+                let copy = vanadium.platform.alloc(units.len() * 2u64 + 2u64)
+                for j in 0u64..units.len() {
+                    std.ffi.MutPtr.from_raw<u16>(copy + j * 2u64).write(units[j])
+                }
+                let value = CefString { str: copy, length: units.len(), dtor: 0u64 }
+                let _ = CefCall.list_set_string(vtable.set_string, list, i, value)
+                vanadium.platform.free(copy)
+            }
+            .Int => { let _ = Raw.list_set_int(vtable.set_int, list, i, 7i32) }
+            .Null => { let _ = Raw.list_set_null(vtable.set_null, list, i) }
+        }
+    }
+    release_ref(list)
+    let frame_vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
+    CefCall.send_message(frame_vtable.send_process_message, frame, PID_BROWSER, message)
+}
+
+/// The usual four entries: token, number, channel, arguments.
+fn four(channel: str, args: str) -> Vec<Value> {
+    [Value.Text("1"), Value.Text("1"), Value.Text(channel.clone()), Value.Text(args.clone())]
+}
+
+/// Case 0 is well formed and must arrive. 11 and 17 carry an unpaired surrogate, which arrives
+/// replaced; the other 17 must be refused.
+fn crafted(frame: u64, case: u64) needs { std.Unsafe, Cef, CefCall, Raw, vanadium.platform.Win32 } {
+    let send = "vanadium:send"
+    if case == 0u64 { send_raw(frame, send, four("raw-control", "[1]")) }
+    if case == 1u64 { send_raw(frame, "vanadium:reply", four("evil", "[1]")) }
+    if case == 2u64 { send_raw(frame, "", four("evil", "[1]")) }
+    if case == 3u64 { send_raw(frame, send, []) }
+    if case == 4u64 { send_raw(frame, send, [Value.Text("1"), Value.Text("1"), Value.Text("evil")]) }
+    if case == 5u64 {
+        send_raw(frame, send, [Value.Text("1"), Value.Text("1"), Value.Text("evil"), Value.Text("[]"), Value.Text("x")])
+    }
+    if case == 6u64 { send_raw(frame, send, [Value.Int, Value.Int, Value.Int, Value.Int]) }
+    if case == 7u64 {
+        send_raw(frame, send, [Value.Text("-1"), Value.Text("1"), Value.Text("evil"), Value.Text("[]")])
+    }
+    if case == 8u64 {
+        send_raw(frame, send, [Value.Text("1"), Value.Text(repeat("9", 20u64)), Value.Text("evil"), Value.Text("[]")])
+    }
+    if case == 9u64 { send_raw(frame, send, four("", "[]")) }
+    if case == 10u64 { send_raw(frame, send, four(repeat("a", 201u64), "[]")) }
+    if case == 11u64 {
+        let lone: Vec<u16> = [0xD800u16]
+        send_raw(frame, send, [Value.Text("1"), Value.Text("1"), Value.Units(lone), Value.Text("[]")])
+    }
+    if case == 12u64 {
+        let nul: Vec<u16> = [97u16, 0u16, 98u16]
+        send_raw(frame, send, [Value.Text("1"), Value.Text("1"), Value.Units(nul), Value.Text("[]")])
+    }
+    if case == 13u64 { send_raw(frame, send, four("evil", "[1,")) }
+    if case == 14u64 { send_raw(frame, send, four("evil", "{\"a\":1}")) }
+    if case == 15u64 {
+        let open = repeat("[", 100000u64)
+        send_raw(frame, send, four("evil", open))
+    }
+    if case == 16u64 {
+        let big = repeat("a", 2000000u64)
+        send_raw(frame, send, four("evil", "[\"$big\"]"))
+    }
+    if case == 17u64 {
+        let lone: Vec<u16> = [91u16, 34u16, 0xDFFFu16, 34u16, 93u16]
+        send_raw(frame, send, [Value.Text("1"), Value.Text("1"), Value.Text("evil"), Value.Units(lone)])
+    }
+    if case == 18u64 { send_raw(frame, "vanadium:invoke", four("evil", "not json")) }
+    if case == 19u64 { send_raw(frame, send, [Value.Null, Value.Null, Value.Null, Value.Null]) }
+}
+
+@c_fn("vanadium_raw_execute")
+fn raw_execute(_handler: u64, _name: u64, object: u64, count: u64, arguments: u64, _result: u64, _error: u64) -> i32 {
+    provide { std.Unsafe } { provide { Cef, CefCall, Raw, vanadium.platform.Win32 } {
+        let case = 1000u64
+        let argv = std.ffi.Ptr.from_raw<u64>(arguments)
+        for i in 0u64..count {
+            let value = argv.read_at(i)
+            let vtable = std.ffi.Ptr.from_raw<CefV8Value>(value).read()
+            if vanadium.message.number(std.utf16.utf8_to_utf16(string_from(vtable.get_string_value, value))) is .Some(n) {
+                case = n
+            }
+            release_ref(value)
+        }
+        let context = Raw.current_context()
+        if context != 0u64 {
+            let vtable = std.ffi.Ptr.from_raw<CefV8Context>(context).read()
+            let frame = CefCall.get_object(vtable.get_frame, context)
+            if frame != 0u64 {
+                crafted(frame, case)
+                release_ref(frame)
+            }
+            release_ref(context)
+        }
+        if object != 0u64 { release_ref(object) }
+        1i32
+    } }
+}

@@ -17,6 +17,9 @@ struct Page {
     preload: CefString
     /// 1 if pages outside `app://` get the bridge too.
     remote: u64
+    /// Creations not yet matched by a destruction. When a page is reloaded, Chromium can
+    /// create the browser anew, under the same identifier, before destroying the old one.
+    users: u64
     /// The current main-frame context and its delivery function, or 0.
     context: u64
     deliver: u64
@@ -86,6 +89,15 @@ pub fn page_info(preload: str, remote: bool) -> u64
 @c_fn("vanadium_on_browser_created")
 fn on_browser_created(handler: u64, browser: u64, extra_info: u64) {
     provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
+        let state = state_of_render_handler(handler)
+        let id = browser_id(browser).to_u64()
+        let slot = find_page(state, id)
+        if slot != 0u64 {
+            let block = std.ffi.MutPtr.from_raw<Page>(slot)
+            let page = block.read()
+            page.users = page.users + 1u64
+            block.write(page)
+        }
         if extra_info != 0u64 {
             let dict = std.ffi.Ptr.from_raw<CefDictionaryValue>(extra_info).read()
             let preload_key = vanadium.platform.cef_string("preload")
@@ -95,14 +107,13 @@ fn on_browser_created(handler: u64, browser: u64, extra_info: u64) {
             vanadium.platform.free(preload_key.str)
             vanadium.platform.free(remote_key.str)
 
-            let state = state_of_render_handler(handler)
-            let slot = find_page(state, 0u64)
-            if slot != 0u64 && !source.is_empty() {
-                std.ffi.MutPtr.from_raw<Page>(slot).write(Page {
-                    id: browser_id(browser).to_u64(),
+            let free = if slot == 0u64 { find_page(state, 0u64) } else { 0u64 }
+            if free != 0u64 && !source.is_empty() {
+                std.ffi.MutPtr.from_raw<Page>(free).write(Page {
+                    id,
                     preload: vanadium.platform.cef_string("(function (require) {\n$source\n})"),
                     remote: if remote != 0i32 { 1u64 } else { 0u64 },
-                    context: 0u64, deliver: 0u64, token: 0u64,
+                    users: 1u64, context: 0u64, deliver: 0u64, token: 0u64,
                 })
             }
             release_ref(extra_info)
@@ -132,10 +143,15 @@ fn on_browser_destroyed(handler: u64, browser: u64) {
     provide { std.Unsafe } { provide { CefCall, vanadium.platform.Win32 } {
         let slot = find_page(state_of_render_handler(handler), browser_id(browser).to_u64())
         if slot != 0u64 {
-            drop_context(slot)
-            let page = std.ffi.Ptr.from_raw<Page>(slot).read()
-            vanadium.platform.free(page.preload.str)
-            store_u64(slot, 0u64)
+            let block = std.ffi.MutPtr.from_raw<Page>(slot)
+            let page = block.read()
+            page.users = page.users - 1u64
+            block.write(page)
+            if page.users == 0u64 {
+                drop_context(slot)
+                vanadium.platform.free(page.preload.str)
+                store_u64(slot, 0u64)
+            }
         }
         release_ref(browser)
     } }
@@ -201,7 +217,6 @@ fn on_context_created(handler: u64, browser: u64, frame: u64, context: u64) {
         let state = state_of_render_handler(handler)
         let slot = find_page(state, browser_id(browser).to_u64())
         let vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
-        let kept = false
         if slot != 0u64 && CefCall.flag(vtable.is_main, frame) != 0i32 {
             drop_context(slot)
             let page = std.ffi.Ptr.from_raw<Page>(slot).read()
@@ -212,7 +227,6 @@ fn on_context_created(handler: u64, browser: u64, frame: u64, context: u64) {
                 current.context = context
                 block.write(current)
                 install_bridge(state, slot, context)
-                kept = true
             }
         }
         release_ref(context)
@@ -221,12 +235,18 @@ fn on_context_created(handler: u64, browser: u64, frame: u64, context: u64) {
     } }
 }
 
+/// Chromium may create a page's context before releasing the one it replaces, so only the
+/// context named here is forgotten.
 @c_fn("vanadium_on_context_released")
 fn on_context_released(handler: u64, browser: u64, frame: u64, context: u64) {
     provide { std.Unsafe } { provide { CefCall } {
         let slot = find_page(state_of_render_handler(handler), browser_id(browser).to_u64())
-        let vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
-        if slot != 0u64 && CefCall.flag(vtable.is_main, frame) != 0i32 { drop_context(slot) }
+        let kept = if slot != 0u64 { std.ffi.Ptr.from_raw<Page>(slot).read().context } else { 0u64 }
+        if kept != 0u64 {
+            let vtable = std.ffi.Ptr.from_raw<CefV8Context>(context).read()
+            add_ref_to(kept)
+            if CefCall.same(vtable.is_same, context, kept) != 0i32 { drop_context(slot) }
+        }
         release_ref(context)
         release_ref(frame)
         release_ref(browser)
