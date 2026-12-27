@@ -1,0 +1,135 @@
+namespace vanadium.message
+
+fn units(s: str) -> Vec<u16> { std.utf16.utf8_to_utf16(s) }
+
+fn repeat(s: str, times: u64) -> str {
+    let out: str = ""
+    for _ in 0u64..times { out.push(s) }
+    out
+}
+
+/// `depth` arrays, one inside the other.
+fn nested(depth: u64) -> str {
+    let open = repeat("[", depth)
+    let close = repeat("]", depth)
+    "$open$close"
+}
+
+fn accepts_args(s: str) -> bool { arguments(units(s)) is .Some(_) }
+
+test "ordinary arguments are accepted" {
+    assert accepts_args("[]")
+    assert accepts_args("[1,-2.5e3,true,false,null]")
+    assert accepts_args(r#"["a\nb é \"[[[[","\\",{"k":[{}]}]"#)
+    assert accepts_args("[ 1 , 2 ]")
+}
+
+test "what is not a JSON array is refused" {
+    let bad: Vec<str> = [
+        "", " ", "1", "{}", "\"[]\"", "null", "[", "]", "[1", "[1]]", "[1][2]", "[1],", "[1] x",
+        "[1,]", "[,1]", "[1 2]", "[01]", "[1.]", "[.5]", "[+1]", "[-]", "[1e]", "[0x10]", "[NaN]",
+        "[Infinity]", "[tru]", "[nulls]", "[True]", "['a']", "[\"a]", "[\"\\x\"]", "[\"\\u12\"]",
+        "[\"a\tb\"]", "[\"a\nb\"]", "[{a:1}]", "[{\"a\"}]", "[{\"a\":}]", "[{\"a\":1,}]", "[{,}]",
+        "[}", "{]", "[//x\n]", "[1/**/]", " [1]",
+    ]
+    for i in 0u64..bad.len() {
+        if accepts_args(bad[i]) { dbg(bad[i].clone()) }
+        assert !accepts_args(bad[i])
+    }
+}
+
+test "a NUL or a control character outside a string is refused" {
+    let zero: Vec<u16> = [91u16, 49u16, 93u16, 0u16]
+    assert arguments(zero) is .None
+    let inside: Vec<u16> = [91u16, 34u16, 0u16, 34u16, 93u16]
+    assert arguments(inside) is .None
+}
+
+test "nesting is limited" {
+    assert accepts_args(nested(MAX_DEPTH))
+    assert !accepts_args(nested(MAX_DEPTH + 1u64))
+    assert !accepts_args(nested(500000u64))
+    assert !accepts_args(repeat("[", 500000u64))
+    let objects = repeat("{\"a\":", 100000u64)
+    assert !accepts_args("[$objects")
+    // Brackets in strings do not count.
+    let brackets = repeat("[", 1000u64)
+    assert accepts_args("[\"$brackets\"]")
+}
+
+test "size is limited" {
+    let fits = repeat("a", MAX_ARGS_UNITS - 4u64)
+    assert accepts_args("[\"$fits\"]")
+    assert !accepts_args("[\"a$fits\"]")
+}
+
+test "unpaired surrogates are refused" {
+    let high: Vec<u16> = [91u16, 34u16, 0xD800u16, 34u16, 93u16]
+    let low: Vec<u16> = [91u16, 34u16, 0xDC00u16, 34u16, 93u16]
+    let swapped: Vec<u16> = [91u16, 34u16, 0xDC00u16, 0xD800u16, 34u16, 93u16]
+    let pair: Vec<u16> = [91u16, 34u16, 0xD83Du16, 0xDE00u16, 34u16, 93u16]
+    assert arguments(high) is .None
+    assert arguments(low) is .None
+    assert arguments(swapped) is .None
+    assert arguments(pair) is .Some(_)
+}
+
+test "channel names" {
+    assert channel(units("ping")) is .Some(_)
+    assert channel(units("a:b/é ")) is .Some(_)
+    assert channel(units(repeat("a", MAX_CHANNEL_UNITS))) is .Some(_)
+    assert channel(units(repeat("a", MAX_CHANNEL_UNITS + 1u64))) is .None
+    assert channel(units("")) is .None
+    assert channel(units("a\nb")) is .None
+    let nul: Vec<u16> = [97u16, 0u16]
+    assert channel(nul) is .None
+    let lone: Vec<u16> = [0xD800u16]
+    assert channel(lone) is .None
+}
+
+test "numbers" {
+    assert number(units("0")) is .Some(0u64)
+    assert number(units("9999999999999999999")) is .Some(9999999999999999999u64)
+    let bad: Vec<str> = ["", "-1", "+1", "1 ", " 1", "1.0", "1e3", "0x1", "99999999999999999999", "١"]
+    for i in 0u64..bad.len() { assert number(units(bad[i])) is .None }
+}
+
+@overflow(wrap)
+fn next_random(mut state: u64) -> u64 {
+    state = state ^ (state << 13u64)
+    state = state ^ (state >> 7u64)
+    state = state ^ (state << 17u64)
+    state
+}
+
+/// Random units, weighted towards JSON punctuation and the awkward cases.
+fn random_units(mut state: u64) -> Vec<u16> {
+    let alphabet: Vec<u16> = [
+        91u16, 93u16, 123u16, 125u16, 34u16, 92u16, 44u16, 58u16, 48u16, 49u16, 45u16, 46u16,
+        101u16, 116u16, 110u16, 117u16, 32u16, 10u16, 0u16, 0xD800u16, 0xDC00u16, 233u16,
+    ]
+    let out: Vec<u16> = []
+    let length = next_random(mut state) % 24u64
+    for _ in 0u64..length { out.push(alphabet[next_random(mut state) % alphabet.len()]) }
+    out
+}
+
+test "random input never traps, and what passes parses elsewhere too" {
+    let state = 0x2545F4914F6CDD1Du64
+    let accepted = 0u64
+    for _ in 0u64..200000u64 {
+        let input = random_units(mut state)
+        let _ = channel(input)
+        let _ = number(input)
+        let inner = arguments(input)
+        let framed: Vec<u16> = [91u16]
+        for i in 0u64..input.len() { framed.push(input[i]) }
+        framed.push(93u16)
+        if arguments(framed) is .Some(json) {
+            accepted = accepted + 1u64
+            let reparsed = try { let _ = std.json.format_pretty(json)?; true } catch { _ => false }
+            assert reparsed
+        }
+    }
+    assert accepted > 100u64
+}
