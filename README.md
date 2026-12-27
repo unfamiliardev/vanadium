@@ -19,7 +19,7 @@ Tested on Windows 10 Enterprise LTSC 2019 (build 17763), x86-64, with Blood 0.0.
 
 - `BrowserWindow` with `width`, `height`, `title` and `resizable`, plus `load_url`. Windows are drawn by the bundled Chromium with no browser toolbar.
 - The `ready`, `window-all-closed` and `quit` events, and `app.quit()`.
-- Quitting shuts CEF down, exits with code 0 and leaves no processes behind.
+- Closing both windows with **X** shuts CEF down, exits with code 0 and leaves no processes behind.
 - CEF calls straight into Blood. The app has no C or C++ code of its own.
 - The CEF structs Blood uses are checked against the C headers, size by size and offset by offset.
 

@@ -66,6 +66,7 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - `ready` = `on_context_initialized`. `create_browser_sync` then `load_url` on the main frame works.
 - Open browsers are kept in the state block (max 64); release in `on_before_close`.
 - CEF 156 runs on build 17763 (verified: page loaded, clean exit).
+- Closing both demo windows with the X button, by hand: exit 0, no leftover processes (2026-12).
 - Calling `cef_run_message_loop` again after quitting it crashes in libcef (0x80000003). To keep
   control in Blood, poll `cef_do_message_loop_work` with a 10 ms `MsgWaitForMultipleObjectsEx`
   (tested: two windows, clean exit, idle main process ~2% of one core).
