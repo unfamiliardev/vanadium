@@ -1,0 +1,101 @@
+/// The `cef_client_t` and its life span handler for one application.
+///
+/// Both live in one heap block that is never freed while CEF runs, so reference counting is a
+/// no-op, and a callback finds its neighbours from the `self` pointer (Blood has no globals).
+namespace vanadium.cef
+
+@repr(C)
+@derive(Copy)
+pub struct Handlers {
+    client: CefClient
+    life_span: CefLifeSpanHandler
+    open_browsers: u64
+}
+
+pub extern service Callbacks {
+    @c_symbol("vanadium_add_ref")
+    fn add_ref() -> std.ffi.CFn<fn(u64)>;
+    @c_symbol("vanadium_release")
+    fn release() -> std.ffi.CFn<fn(u64) -> i32>;
+    @c_symbol("vanadium_has_one_ref")
+    fn has_one_ref() -> std.ffi.CFn<fn(u64) -> i32>;
+    @c_symbol("vanadium_has_at_least_one_ref")
+    fn has_at_least_one_ref() -> std.ffi.CFn<fn(u64) -> i32>;
+    @c_symbol("vanadium_get_life_span_handler")
+    fn get_life_span_handler() -> std.ffi.CFn<fn(u64) -> u64>;
+    @c_symbol("vanadium_on_after_created")
+    fn on_after_created() -> std.ffi.CFn<fn(u64, u64)>;
+    @c_symbol("vanadium_on_before_close")
+    fn on_before_close() -> std.ffi.CFn<fn(u64, u64)>;
+}
+
+@c_fn("vanadium_add_ref")
+fn add_ref(_self: u64) {}
+
+@c_fn("vanadium_release")
+fn release(_self: u64) -> i32 { 0i32 }
+
+@c_fn("vanadium_has_one_ref")
+fn has_one_ref(_self: u64) -> i32 { 0i32 }
+
+@c_fn("vanadium_has_at_least_one_ref")
+fn has_at_least_one_ref(_self: u64) -> i32 { 1i32 }
+
+/// `self` is the client, which starts the block; the handler follows it.
+@c_fn("vanadium_get_life_span_handler")
+fn get_life_span_handler(client: u64) -> u64 {
+    client + std.mem.size_of<CefClient>()
+}
+
+@c_fn("vanadium_on_after_created")
+fn on_after_created(handler: u64, browser: u64) {
+    provide { std.Unsafe } { provide { CefCall } {
+        let count = std.ffi.MutPtr.from_raw<u64>(handler + std.mem.size_of<CefLifeSpanHandler>())
+        count.write(count.read() + 1u64)
+        drop_ref(browser)
+    } }
+}
+
+@c_fn("vanadium_on_before_close")
+fn on_before_close(handler: u64, browser: u64) {
+    provide { std.Unsafe } { provide { CefCall, Cef } {
+        let count = std.ffi.MutPtr.from_raw<u64>(handler + std.mem.size_of<CefLifeSpanHandler>())
+        let left = count.read() - 1u64
+        count.write(left)
+        drop_ref(browser)
+        if left == 0u64 {
+            Cef.quit_message_loop()
+        }
+    } }
+}
+
+/// CEF hands every callback argument over with a reference that the callee must release.
+fn drop_ref(object: u64) needs { std.Unsafe, CefCall } {
+    let base = std.ffi.Ptr.from_raw<CefBase>(object).read()
+    let _ = CefCall.release(base.release, object)
+}
+
+fn base(size: u64) -> CefBase needs { Callbacks } {
+    CefBase {
+        size,
+        add_ref: Callbacks.add_ref().raw(),
+        release: Callbacks.release().raw(),
+        has_one_ref: Callbacks.has_one_ref().raw(),
+        has_at_least_one_ref: Callbacks.has_at_least_one_ref().raw(),
+    }
+}
+
+/// Fills the block at `address` (at least `size_of<Handlers>()` bytes). The address is also
+/// the `cef_client_t *`.
+pub fn write_handlers(address: u64) needs { std.Unsafe, Callbacks } {
+    let client = zero_CefClient()
+    client.base = base(std.mem.size_of<CefClient>())
+    client.get_life_span_handler = Callbacks.get_life_span_handler().raw()
+
+    let life_span = zero_CefLifeSpanHandler()
+    life_span.base = base(std.mem.size_of<CefLifeSpanHandler>())
+    life_span.on_after_created = Callbacks.on_after_created().raw()
+    life_span.on_before_close = Callbacks.on_before_close().raw()
+
+    std.ffi.MutPtr.from_raw<Handlers>(address).write(Handlers { client, life_span, open_browsers: 0u64 })
+}

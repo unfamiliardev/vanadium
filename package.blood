@@ -2,8 +2,20 @@ Package {
     name: "vanadium"
     version: "0.1.0"
     src: "src"
-    entry: "vanadium.layout.main"
+    entry: "vanadium.main"
     ffi: Ffi {
-        symbols: ["RtlMoveMemory"]
+        symbols: [
+            "@indirect",
+            "cef_*",
+            "vanadium_*",
+            "RtlMoveMemory",
+            "GetModuleHandleW",
+            "GetProcessHeap",
+            "HeapAlloc",
+        ]
+        windows: Link {
+            lib_dirs: ["third_party/cef/156/Release"]
+            libs: ["libcef"]
+        }
     }
 }

@@ -21,12 +21,18 @@ Windows 10 Enterprise LTSC 2019 (1809, build 17763), x86-64, native. i7-4770 (ha
 - Shells opened before the install may need Blood added to PATH.
 
 ## Build commands
-In a package folder (e.g. `spikes/hello`, `spikes/callback`):
+From the repository root:
 ```
-blood check
-blood build hello.main -o hello.exe
-blood test
+powershell -ExecutionPolicy Bypass -File tools\build.ps1   # -> build\vanadium.exe
+.\build\vanadium.exe
+bash tools/check-layout.sh                                 # CEF struct layout vs headers
 ```
+Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.exe`.
+
+## Layout
+- `src/main.blood` startup; `src/cef/` bindings; `src/platform/windows/` everything OS-specific.
+- `tools/gen_cef.py` generates `types.blood`, `cef_types.blood`, `src/layout/`, `tests/layout/layout.c`.
+  Add a struct to its `STRUCTS` list, then run `check-layout.sh`. Never edit generated files.
 
 ## Decisions
 - CEF 156.0.35+gee5e2fa+chromium-156.0.8078.149, windows64 minimal, in `third_party/cef/156`
@@ -43,3 +49,15 @@ blood test
 - `extern service` / `@c_fn` need `ffi: Ffi { symbols: [...] }`; system libs go in
   `windows: Link { libs: [...] }`.
 - Struct param `s: S` crosses to C as `const S *`; `mut s: S` as `S *`.
+- A plain `fn` cannot `provide` an `extern service`; give it `needs` and provide at `main` or
+  inside a `@c_fn`. An `@indirect` service needs an outer `provide { std.Unsafe }`, nested.
+- No globals: keep state in the heap block CEF already hands back as `self`.
+- Struct padding holds stale stack bytes; only compare field bytes.
+
+## CEF notes
+- Call `cef_api_hash(15600, 0)` before any other CEF function, in every process.
+- Every object passed into a callback carries a reference: release it.
+- Window uses `CEF_RUNTIME_STYLE_ALLOY` (2) so there is no browser toolbar.
+- `no_sandbox = 1` until milestone 3.
+- Profile and `cef.log`: `%LOCALAPPDATA%\Vanadium\milestone1`.
+- CEF 156 runs on build 17763 (verified: page loaded, clean exit).

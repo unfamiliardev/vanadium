@@ -1,0 +1,59 @@
+/// Milestone 1: one CEF window showing a page; closing it exits with code 0.
+///
+/// CEF starts its helper processes by running this same executable again, so everything
+/// before `execute_process` returns runs in every process.
+namespace vanadium
+
+const URL: str = "https://camconnecting.cam/"
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    provide { std.Unsafe } {
+        provide { vanadium.cef.Cef, vanadium.cef.Callbacks, vanadium.platform.Win32 } { run()? }
+    }
+}
+
+fn run() -> u8
+    needs {
+        std.sys.Stdio, std.sys.Env, std.Unsafe,
+        vanadium.cef.Cef, vanadium.cef.Callbacks, vanadium.platform.Win32,
+    }
+    fails { std.sys.IoError }
+{
+    // Must be the first CEF call: it fixes the struct layouts CEF will expect.
+    let _ = vanadium.cef.Cef.api_hash(vanadium.cef.API_VERSION, 0i32)
+
+    let args = vanadium.platform.main_args()
+    let child = vanadium.cef.Cef.execute_process(args, 0u64, 0u64)
+    if child >= 0i32 { return child.to_u8() }
+
+    let data = vanadium.platform.data_dir()
+    let settings = vanadium.cef.zero_CefSettings()
+    settings.size = std.mem.size_of<vanadium.cef.CefSettings>()
+    settings.no_sandbox = 1i32 // the sandbox is milestone 3
+    settings.root_cache_path = vanadium.platform.cef_string(data)
+    settings.log_file = vanadium.platform.cef_string("$data\\cef.log")
+    if vanadium.cef.Cef.initialize(args, settings, 0u64, 0u64) != 1i32 {
+        let code = vanadium.cef.Cef.exit_code()
+        std.sys.Stdio.eprintln("vanadium: cef_initialize failed, CEF exit code $code")
+        return 1u8
+    }
+
+    let handlers = vanadium.platform.alloc(std.mem.size_of<vanadium.cef.Handlers>())
+    vanadium.cef.write_handlers(handlers)
+
+    let browser = vanadium.cef.zero_CefBrowserSettings()
+    browser.size = std.mem.size_of<vanadium.cef.CefBrowserSettings>()
+    let window = vanadium.platform.window_info("Vanadium", 1280i32, 800i32)
+    let url = vanadium.platform.cef_string(URL)
+    if vanadium.cef.Cef.create_browser(window, handlers, url, browser, 0u64, 0u64) != 1i32 {
+        std.sys.Stdio.eprintln("vanadium: could not create the browser")
+        vanadium.cef.Cef.shutdown()
+        return 1u8
+    }
+    std.sys.Stdio.write_out("vanadium: window open, loading $URL\n")?
+
+    vanadium.cef.Cef.run_message_loop()
+    vanadium.cef.Cef.shutdown()
+    std.sys.Stdio.write_out("vanadium: window closed, CEF shut down\n")?
+    0u8
+}

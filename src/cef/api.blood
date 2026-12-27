@@ -1,0 +1,23 @@
+/// CEF C API entry points. Structs are in types.blood (generated).
+namespace vanadium.cef
+
+pub const API_VERSION: i32 = 15600i32
+
+pub extern service Cef {
+    fn api_hash(version: i32, entry: i32) -> u64 = "cef_api_hash";
+    fn execute_process(args: CefMainArgs, app: u64, sandbox: u64) -> i32 = "cef_execute_process";
+    fn initialize(args: CefMainArgs, settings: CefSettings, app: u64, sandbox: u64) -> i32 = "cef_initialize";
+    fn exit_code() -> i32 = "cef_get_exit_code";
+    fn run_message_loop() = "cef_run_message_loop";
+    fn quit_message_loop() = "cef_quit_message_loop";
+    fn shutdown() = "cef_shutdown";
+    fn create_browser(
+        window: CefWindowInfo, client: u64, url: CefString, settings: CefBrowserSettings,
+        extra_info: u64, request_context: u64,
+    ) -> i32 = "cef_browser_host_create_browser";
+}
+
+/// Calls through function pointers CEF gave us.
+pub extern service CefCall {
+    @indirect fn release(fp: u64, object: u64) -> i32;
+}
