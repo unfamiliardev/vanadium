@@ -20,6 +20,7 @@ fn run(sandbox: u64) -> i32
     fails { std.sys.IoError }
 {
     if vanadium.run_helper_process(sandbox) is .Some(code) { return code }
+    std.sys.Stdio.write_out("Vanadium ${vanadium.VERSION} (${vanadium.CODENAME})\n")?
 
     let .Some(app) = vanadium.App.start("demo", sandbox) else {
         std.sys.Stdio.eprintln("vanadium: CEF failed to start")

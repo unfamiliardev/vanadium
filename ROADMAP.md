@@ -5,18 +5,25 @@ Blood replaces Node.js as the main process. Windows x86-64 first; Linux and macO
 
 A milestone is done only when its demo has been run and its output seen.
 
-| # | Milestone | Runnable demo | Status |
-|---|---|---|---|
-| 1 | Toolchain, C callbacks, one CEF window | hello world; a C struct's function pointer calls Blood; a window loads https://camconnecting.cam/, close exits 0 with no leftover processes | **done** (2026-12-27) |
-| 2 | `app` + `BrowserWindow` | a Blood main program opens two windows with options, handles `ready` and `window-all-closed` | **done** (both windows closed with X by hand: exit 0, no leftovers) |
-| 3 | Sandboxed renderers + custom protocols | `app://` page served from disk, renderer sandbox confirmed on | **done** |
-| 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | page button round-trips a message to Blood (`send` and `invoke`); page cannot reach anything not exposed | not started |
-| 5 | `Menu`, `Tray`, `dialog` | app menu, context menu, tray icon, open/save dialogs | not started |
-| 6 | `Notification`, `clipboard`, `shell`, DevTools | one demo app exercising each | not started |
-| 7 | CLI: `vanadium new / dev / build` | `new` scaffolds an app, `dev` runs it with reload, `build` emits a runnable folder | not started |
-| 8 | Auto updater | a built app updates itself from a local HTTP feed, with signature check | not started |
-| 9 | Linux port | milestones 1-8 demos on Linux | not started |
-| 10 | macOS port | milestones 1-8 demos on macOS | not started |
+Current version: **0.1 Find You're Here**. Releases are named after Wolfsheim songs.
+
+| Version | Codename | # | Milestone | Runnable demo | Status |
+|---|---|---|---|---|---|
+| 0.1 | Find You're Here | 1 | Toolchain, C callbacks, one CEF window | hello world; a C struct's function pointer calls Blood; a window loads https://camconnecting.cam/, close exits 0 with no leftover processes | **done** (2026-12-27) |
+| 0.1 | Find You're Here | 2 | `app` + `BrowserWindow` | a Blood main program opens two windows with options, handles `ready` and `window-all-closed` | **done** (both windows closed with X by hand: exit 0, no leftovers) |
+| 0.1 | Find You're Here | 3 | Sandboxed renderers + custom protocols | `app://` page served from disk, renderer sandbox confirmed on | **done** |
+| 0.2 | It's Not Too Late (Don't Sorrow) | 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | page button round-trips a message to Blood (`send` and `invoke`); page cannot reach anything not exposed | not started |
+| 0.3 | Thunderheart | 5 | `Menu`, `Tray`, `dialog` | app menu, context menu, tray icon, open/save dialogs | not started |
+| 0.4 | Now I Fall | 6 | `Notification`, `clipboard`, `shell`, DevTools | one demo app exercising each | not started |
+| 0.5 | Elias | 7 | CLI: `vanadium new / dev / build` | `new` scaffolds an app, `dev` runs it with reload, `build` emits a runnable folder | not started |
+| 0.6 | Closer Still | 8 | Auto updater | a built app updates itself from a local HTTP feed, with signature check | not started |
+| 0.7 | A New Starsystem Has Been Explored | 9 | Linux port | milestones 1-8 demos on Linux | not started |
+| 0.8 | Once in a Lifetime | 10 | macOS port | milestones 1-8 demos on macOS | not started |
+| 0.9 | Find You're Gone | 11 | Hardening and security review | the demos of every milestone pass on a clean machine; review findings fixed | not started |
+| 1.0 | Kein Zurück | 12 | First stable release | build and run a new app from the published release by following the README | not started |
+
+A version ships when all its milestones are done. 0.1 and 0.9 are a pair: Find You're Gone
+follows on from Find You're Here, and 1.0 Kein Zurück means no way back.
 
 ## Milestone 1 steps
 

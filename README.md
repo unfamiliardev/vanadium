@@ -1,5 +1,7 @@
 # Vanadium
 
+## 0.1 Find You're Here
+
 Desktop apps with a main process written in [Blood](https://github.com/anomalyco/blood) instead of Node.js, on a bundled Chromium ([CEF](https://github.com/chromiumembedded/cef)). The goal is Electron's architecture and API names, adapted to Blood.
 
 > [!WARNING]
@@ -87,20 +89,39 @@ In Git Bash, `bash tools/test.sh` runs the unit tests and `bash tools/check-layo
 
 ## Roadmap
 
-| # | Milestone | Status |
-|---|---|---|
-| 1 | Toolchain, C callbacks, one CEF window | Done |
-| 2 | `app` and `BrowserWindow` | Done |
-| 3 | Sandboxed renderers, custom protocols | Done |
-| 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | Next |
-| 5 | `Menu`, `Tray`, `dialog` | Planned |
-| 6 | `Notification`, `clipboard`, `shell`, DevTools | Planned |
-| 7 | `vanadium new`, `dev` and `build` commands | Planned |
-| 8 | Auto updater | Planned |
-| 9 | Linux | Planned |
-| 10 | macOS | Planned |
+| Version | Codename | What's in it | Status |
+|---|---|---|---|
+| 0.1 | Find You're Here | Toolchain, CEF window, `app` and `BrowserWindow`, sandbox, `app://` | Done |
+| 0.2 | It's Not Too Late (Don't Sorrow) | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | Next |
+| 0.3 | Thunderheart | `Menu`, `Tray`, `dialog` | Planned |
+| 0.4 | Now I Fall | `Notification`, `clipboard`, `shell`, DevTools | Planned |
+| 0.5 | Elias | `vanadium new`, `dev` and `build` commands | Planned |
+| 0.6 | Closer Still | Auto updater | Planned |
+| 0.7 | A New Starsystem Has Been Explored | Linux | Planned |
+| 0.8 | Once in a Lifetime | macOS | Planned |
+| 0.9 | Find You're Gone | Hardening and security review | Planned |
+| 1.0 | Kein Zurück | First stable release | Planned |
 
 Each milestone ends with a demo you can run. Details are in [ROADMAP.md](ROADMAP.md).
+
+## Codenames
+
+Every release is named after a song by Wolfsheim.
+
+| Version | Codename |
+|---|---|
+| 0.1 | **Find You're Here** (current) |
+| 0.2 | It's Not Too Late (Don't Sorrow) |
+| 0.3 | Thunderheart |
+| 0.4 | Now I Fall |
+| 0.5 | Elias |
+| 0.6 | Closer Still |
+| 0.7 | A New Starsystem Has Been Explored |
+| 0.8 | Once in a Lifetime |
+| 0.9 | Find You're Gone |
+| 1.0 | Kein Zurück |
+
+0.1 and 0.9 are a pair: *Find You're Gone* follows on from *Find You're Here*. After that comes 1.0, *Kein Zurück*: no way back.
 
 ## License
 

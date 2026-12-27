@@ -81,3 +81,22 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - `blood test` and plain `.exe` builds of the root package fail to link (`blood_last_trap_code`
   exists only in DLLs). Test pure code in its own package, as `tools/test.sh` does.
 - Per-request CEF objects need real reference counts behind a lock. Verified: 310 created, 310 freed.
+
+## Release naming
+Every release has a Wolfsheim song title as its codename. Titles only: never put lyrics in the
+repository. Versions and milestones are mapped in ROADMAP.md.
+
+- 0.1 Find You're Here
+- 0.2 It's Not Too Late (Don't Sorrow)
+- 0.3 Thunderheart
+- 0.4 Now I Fall
+- 0.5 Elias
+- 0.6 Closer Still
+- 0.7 A New Starsystem Has Been Explored
+- 0.8 Once in a Lifetime
+- 0.9 Find You're Gone
+- 1.0 Kein Zurück
+
+0.1 and 0.9 are a pair (Find You're Gone follows Find You're Here); 1.0 means no way back.
+On a release, change `src/version.blood`, `version` in `package.blood`, the heading and
+"current" mark in README.md, and ROADMAP.md.
