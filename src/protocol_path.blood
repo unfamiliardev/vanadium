@@ -1,0 +1,69 @@
+/// Turns an `app://` URL into a path relative to the served folder.
+namespace vanadium.protocol
+
+/// `.None` if the URL could name anything outside the folder, or a Windows device. The host
+/// part is ignored: `app://anything/a/b.js` is `a/b.js`.
+pub fn relative_path(url: str) -> Option<str> {
+    if !url.starts_with("app://") { return .None }
+    let rest: str = url[6u64..url.len()].clone()
+    let path: str = ""
+    let in_host = true
+    for piece in cut_query(rest).split("/") {
+        if in_host {
+            in_host = false
+            continue
+        }
+        if piece.is_empty() { continue }
+        let name: str = ""
+        let ok = try { std.url.decode_segment(piece, mut name)?; true } catch { _ => false }
+        if !ok || !safe_name(name) { return .None }
+        if !path.is_empty() { path.push("/") }
+        path.push(name)
+    }
+    if path.is_empty() { .Some("index.html") } else { .Some(path) }
+}
+
+/// The URL up to its query or fragment.
+fn cut_query(url: str) -> str {
+    let end = url.len()
+    for i in 0u64..url.len() {
+        let b = url.byte(i)
+        if end == url.len() && (b == 63u8 || b == 35u8) { end = i } // '?' or '#'
+    }
+    url[0u64..end].clone()
+}
+
+/// One file or folder name that Windows will take literally.
+fn safe_name(name: str) -> bool {
+    if name.is_empty() || name == "." || name == ".." { return false }
+    for i in 0u64..name.len() {
+        let b = name.byte(i)
+        // control characters, '/', ':' (drives and streams), '\'
+        if b < 32u8 || b == 47u8 || b == 58u8 || b == 92u8 { return false }
+    }
+    // Windows drops trailing dots and spaces, so "a." would not be the name checked here.
+    let last = name.byte(name.len() - 1u64)
+    if last == 46u8 || last == 32u8 { return false }
+    !is_device(name)
+}
+
+/// `CON`, `NUL`, `COM1`... are devices even with an extension.
+fn is_device(name: str) -> bool {
+    let stem: Vec<u8> = []
+    let done = false
+    for i in 0u64..name.len() {
+        let b = name.byte(i)
+        if b == 46u8 { done = true }
+        if !done && b != 32u8 {
+            stem.push(if b >= 97u8 && b <= 122u8 { b - 32u8 } else { b })
+        }
+    }
+    let n = stem.len()
+    if n != 3u64 && n != 4u64 { return false }
+    let head: u32 = stem[0u64].to_u32() * 65536u32 + stem[1u64].to_u32() * 256u32 + stem[2u64].to_u32()
+    if n == 3u64 {
+        head == 0x43_4F_4Eu32 || head == 0x50_52_4Eu32 || head == 0x41_55_58u32 || head == 0x4E_55_4Cu32
+    } else {
+        (head == 0x43_4F_4Du32 || head == 0x4C_50_54u32) && stem[3u64] >= 48u8 && stem[3u64] <= 57u8
+    }
+}

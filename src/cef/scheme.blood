@@ -1,0 +1,246 @@
+/// The `app://` scheme: registration in every process, and a resource handler that serves
+/// the files of one folder.
+///
+/// The factory lives as long as the app. Each request gets its own heap block, which CEF
+/// references from several threads, so its count sits behind a lock.
+namespace vanadium.cef
+
+/// Standard (has hosts and relative URLs), secure (like https), CORS and `fetch` enabled.
+const SCHEME_OPTIONS: i32 = 89i32
+
+@repr(C)
+@derive(Copy)
+struct Factory {
+    vtable: CefSchemeHandlerFactory
+    root: u64
+    root_len: u64
+}
+
+@repr(C)
+@derive(Copy)
+struct Resource {
+    vtable: CefResourceHandler
+    lock: u64
+    refs: u64
+    data: u64
+    length: u64
+    offset: u64
+    status: u64
+    mime: CefString
+}
+
+pub extern service SchemeCallbacks {
+    @c_symbol("vanadium_register_schemes")
+    fn register_schemes() -> std.ffi.CFn<fn(u64, u64)>;
+    @c_symbol("vanadium_create_handler")
+    fn create_handler() -> std.ffi.CFn<fn(u64, u64, u64, u64, u64) -> u64>;
+    @c_symbol("vanadium_resource_add_ref")
+    fn add_ref() -> std.ffi.CFn<fn(u64)>;
+    @c_symbol("vanadium_resource_release")
+    fn release() -> std.ffi.CFn<fn(u64) -> i32>;
+    @c_symbol("vanadium_resource_has_one_ref")
+    fn has_one_ref() -> std.ffi.CFn<fn(u64) -> i32>;
+    @c_symbol("vanadium_resource_has_at_least_one_ref")
+    fn has_at_least_one_ref() -> std.ffi.CFn<fn(u64) -> i32>;
+    @c_symbol("vanadium_resource_open")
+    fn open() -> std.ffi.CFn<fn(u64, u64, u64, u64) -> i32>;
+    @c_symbol("vanadium_resource_headers")
+    fn headers() -> std.ffi.CFn<fn(u64, u64, u64, u64)>;
+    @c_symbol("vanadium_resource_read")
+    fn read() -> std.ffi.CFn<fn(u64, u64, i32, u64, u64) -> i32>;
+    @c_symbol("vanadium_resource_cancel")
+    fn cancel() -> std.ffi.CFn<fn(u64)>;
+}
+
+/// Serves `root` (an absolute folder) at `app://`. Only after the context is initialized.
+pub fn serve_folder(root: str) -> bool
+    needs { std.Unsafe, Cef, Callbacks, SchemeCallbacks, vanadium.platform.Win32 }
+{
+    let block = vanadium.platform.alloc(std.mem.size_of<Factory>())
+    let vtable = zero_CefSchemeHandlerFactory()
+    vtable.base = base(std.mem.size_of<CefSchemeHandlerFactory>())
+    vtable.create = SchemeCallbacks.create_handler().raw()
+    let bytes: [u8] = root
+    let copy = vanadium.platform.alloc(bytes.len)
+    vanadium.platform.copy_bytes(copy, bytes)
+    std.ffi.MutPtr.from_raw<Factory>(block).write(Factory { vtable, root: copy, root_len: bytes.len })
+
+    let scheme = vanadium.platform.cef_string("app")
+    let ok = Cef.register_scheme_handler_factory(scheme, zero_CefString(), block)
+    vanadium.platform.free(scheme.str)
+    ok == 1i32
+}
+
+/// Runs in every process, before CEF is initialized.
+@c_fn("vanadium_register_schemes")
+fn register_schemes(_app: u64, registrar: u64) {
+    provide { std.Unsafe } { provide { CefCall, vanadium.platform.Win32 } {
+        let vtable = std.ffi.Ptr.from_raw<CefSchemeRegistrar>(registrar).read()
+        let scheme = vanadium.platform.cef_string("app")
+        let _ = CefCall.add_custom_scheme(vtable.add_custom_scheme, registrar, scheme, SCHEME_OPTIONS)
+        vanadium.platform.free(scheme.str)
+    } }
+}
+
+fn read_utf8(address: u64, length: u64) -> str needs { std.Unsafe } {
+    let p = std.ffi.Ptr.from_raw<u8>(address)
+    let bytes: Vec<u8> = []
+    for i in 0u64..length { bytes.push(p.read_at(i)) }
+    std.text.from_utf8(bytes) ?? ""
+}
+
+/// The request's URL. CEF hands over a string that the caller frees.
+fn request_url(request: u64) -> str needs { std.Unsafe, Cef, CefCall } {
+    let vtable = std.ffi.Ptr.from_raw<CefRequest>(request).read()
+    let owned = CefCall.get_object(vtable.get_url, request)
+    if owned == 0u64 { return "" }
+    let text = std.ffi.Ptr.from_raw<CefString>(owned).read()
+    let p = std.ffi.Ptr.from_raw<u16>(text.str)
+    let units: Vec<u16> = []
+    for i in 0u64..text.length { units.push(p.read_at(i)) }
+    Cef.userfree_string(owned)
+    std.utf16.utf16_to_utf8_lossy(units)
+}
+
+/// A block answering one request with the file the URL names, or a 404.
+fn new_resource(root: str, url: str) -> u64
+    needs { std.Unsafe, std.sys.Fs, Callbacks, SchemeCallbacks, vanadium.platform.Win32 }
+{
+    let status = 404u64
+    let mime = "text/plain"
+    let contents: Vec<u8> = std.bytes.of_str("Not found")
+    if vanadium.protocol.relative_path(url) is .Some(path) {
+        try {
+            contents = std.sys.Fs.read("$root\\$path")?
+            status = 200u64
+            mime = std.mime.from_path(path) ?? "application/octet-stream"
+        } catch { _ => {} }
+    }
+    let data = vanadium.platform.alloc(contents.len() + 1u64)
+    vanadium.platform.copy_bytes(data, contents)
+
+    let vtable = zero_CefResourceHandler()
+    vtable.base = CefBase {
+        size: std.mem.size_of<CefResourceHandler>(),
+        add_ref: SchemeCallbacks.add_ref().raw(),
+        release: SchemeCallbacks.release().raw(),
+        has_one_ref: SchemeCallbacks.has_one_ref().raw(),
+        has_at_least_one_ref: SchemeCallbacks.has_at_least_one_ref().raw(),
+    }
+    vtable.open = SchemeCallbacks.open().raw()
+    vtable.get_response_headers = SchemeCallbacks.headers().raw()
+    vtable.read = SchemeCallbacks.read().raw()
+    vtable.cancel = SchemeCallbacks.cancel().raw()
+
+    let block = vanadium.platform.alloc(std.mem.size_of<Resource>())
+    std.ffi.MutPtr.from_raw<Resource>(block).write(Resource {
+        vtable, lock: 0u64, refs: 1u64, data, length: contents.len(), offset: 0u64, status,
+        mime: vanadium.platform.cef_string(mime),
+    })
+    block
+}
+
+@c_fn("vanadium_create_handler")
+fn create_handler(factory: u64, browser: u64, frame: u64, _scheme: u64, request: u64) -> u64 {
+    provide { std.sys.Host } { provide { std.Unsafe } {
+        provide { Cef, CefCall, Callbacks, SchemeCallbacks, vanadium.platform.Win32 } {
+            let f = std.ffi.Ptr.from_raw<Factory>(factory).read()
+            let resource = new_resource(read_utf8(f.root, f.root_len), request_url(request))
+            // Both are NULL for requests that no window made.
+            if browser != 0u64 { release_ref(browser) }
+            if frame != 0u64 { release_ref(frame) }
+            release_ref(request)
+            resource
+        }
+    } }
+}
+
+// --- Reference counting. The lock follows the vtable, the count follows the lock. ---
+
+fn lock_of(resource: u64) -> u64 { resource + std.mem.size_of<CefResourceHandler>() }
+
+fn add_to_refs(resource: u64, delta: i64) -> u64 needs { std.Unsafe, vanadium.platform.Win32 } {
+    let refs = std.ffi.MutPtr.from_raw<u64>(lock_of(resource) + 8u64)
+    vanadium.platform.lock(lock_of(resource))
+    let now = (refs.read().to_i64() + delta).to_u64()
+    refs.write(now)
+    vanadium.platform.unlock(lock_of(resource))
+    now
+}
+
+@c_fn("vanadium_resource_add_ref")
+fn resource_add_ref(resource: u64) {
+    provide { std.Unsafe } { provide { vanadium.platform.Win32 } {
+        let _ = add_to_refs(resource, 1i64)
+    } }
+}
+
+@c_fn("vanadium_resource_release")
+fn resource_release(resource: u64) -> i32 {
+    provide { std.Unsafe } { provide { vanadium.platform.Win32 } {
+        if add_to_refs(resource, -1i64) != 0u64 {
+            0i32
+        } else {
+            let r = std.ffi.Ptr.from_raw<Resource>(resource).read()
+            vanadium.platform.free(r.data)
+            vanadium.platform.free(r.mime.str)
+            vanadium.platform.free(resource)
+            1i32
+        }
+    } }
+}
+
+@c_fn("vanadium_resource_has_one_ref")
+fn resource_has_one_ref(resource: u64) -> i32 {
+    provide { std.Unsafe } { provide { vanadium.platform.Win32 } {
+        if add_to_refs(resource, 0i64) == 1u64 { 1i32 } else { 0i32 }
+    } }
+}
+
+@c_fn("vanadium_resource_has_at_least_one_ref")
+fn resource_has_at_least_one_ref(_resource: u64) -> i32 { 1i32 }
+
+// --- The request itself ---
+
+/// Answers at once: the file is already in memory.
+@c_fn("vanadium_resource_open")
+fn resource_open(_resource: u64, request: u64, handle_request: u64, callback: u64) -> i32 {
+    provide { std.Unsafe } { provide { CefCall } {
+        std.ffi.MutPtr.from_raw<i32>(handle_request).write(1i32)
+        release_ref(request)
+        release_ref(callback)
+        1i32
+    } }
+}
+
+@c_fn("vanadium_resource_headers")
+fn resource_headers(resource: u64, response: u64, length: u64, _redirect: u64) {
+    provide { std.Unsafe } { provide { CefCall } {
+        let r = std.ffi.Ptr.from_raw<Resource>(resource).read()
+        let vtable = std.ffi.Ptr.from_raw<CefResponse>(response).read()
+        CefCall.set_status(vtable.set_status, response, r.status.to_i32())
+        CefCall.set_string(vtable.set_mime_type, response, r.mime)
+        std.ffi.MutPtr.from_raw<i64>(length).write(r.length.to_i64())
+        release_ref(response)
+    } }
+}
+
+@c_fn("vanadium_resource_read")
+fn resource_read(resource: u64, out: u64, wanted: i32, written: u64, callback: u64) -> i32 {
+    provide { std.Unsafe } { provide { CefCall, vanadium.platform.Win32 } {
+        let block = std.ffi.MutPtr.from_raw<Resource>(resource)
+        let r = block.read()
+        let count = std.num.min(r.length - r.offset, std.num.max(wanted, 0i32).to_u64())
+        if count > 0u64 {
+            vanadium.platform.copy_raw(out, r.data + r.offset, count)
+            r.offset = r.offset + count
+            block.write(r)
+        }
+        std.ffi.MutPtr.from_raw<i32>(written).write(count.to_i32())
+        if callback != 0u64 { release_ref(callback) }
+        if count > 0u64 { 1i32 } else { 0i32 }
+    } }
+}
+
+@c_fn("vanadium_resource_cancel")
+fn resource_cancel(_resource: u64) {}

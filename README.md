@@ -6,7 +6,7 @@ Desktop apps with a main process written in [Blood](https://github.com/anomalyco
 > **Early work in progress.** Today Vanadium can open windows and load pages, and little else. Everything may change.
 
 > [!CAUTION]
-> **The Chromium sandbox is off.** A malicious page could reach your machine. Do not load sites you don't trust.
+> **Not security reviewed.** The Chromium sandbox is on, but the code around it is new. Do not use this to browse sites you don't trust.
 
 > [!NOTE]
 > **This project is vibecoded.** An AI (Claude) writes the code and the docs, and [unfamiliardev](https://github.com/unfamiliardev) tells it what to build. Read the code with that in mind.
@@ -19,6 +19,8 @@ Tested on Windows 10 Enterprise LTSC 2019 (build 17763), x86-64, with Blood 0.0.
 
 - `BrowserWindow` with `width`, `height`, `title` and `resizable`, plus `load_url`. Windows are drawn by the bundled Chromium with no browser toolbar.
 - The `ready`, `window-all-closed` and `quit` events, and `app.quit()`.
+- Sandboxed renderers: each runs at Untrusted integrity inside a job object.
+- `app://` pages served from a folder next to the app with `app.serve_directory`. Requests that try to leave the folder get a 404.
 - Closing both windows with **X** shuts CEF down, exits with code 0 and leaves no processes behind.
 - CEF calls straight into Blood. The app has no C or C++ code of its own.
 - The CEF structs Blood uses are checked against the C headers, size by size and offset by offset.
@@ -42,6 +44,8 @@ while true {
     }
 }
 ```
+
+An app is built as a DLL. `vanadium.exe` is CEF's bootstrap program, which sets up the sandbox and calls the app's `@export("vanadium_main")`.
 
 [src/main.blood](src/main.blood) is the complete program, with two windows. Unlike Electron's default, `width` and `height` set the size of the page area, not including the window frame.
 
@@ -79,7 +83,7 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 .\build\vanadium.exe
 ```
 
-To check the struct layouts, run `bash tools/check-layout.sh` in Git Bash.
+In Git Bash, `bash tools/test.sh` runs the unit tests and `bash tools/check-layout.sh` checks the struct layouts.
 
 ## Roadmap
 
@@ -87,8 +91,8 @@ To check the struct layouts, run `bash tools/check-layout.sh` in Git Bash.
 |---|---|---|
 | 1 | Toolchain, C callbacks, one CEF window | Done |
 | 2 | `app` and `BrowserWindow` | Done |
-| 3 | Sandboxed renderers, custom protocols | Next |
-| 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | Planned |
+| 3 | Sandboxed renderers, custom protocols | Done |
+| 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | Next |
 | 5 | `Menu`, `Tray`, `dialog` | Planned |
 | 6 | `Notification`, `clipboard`, `shell`, DevTools | Planned |
 | 7 | `vanadium new`, `dev` and `build` commands | Planned |

@@ -14,6 +14,8 @@ pub extern service Cef {
         window: CefWindowInfo, client: u64, url: CefString, settings: CefBrowserSettings,
         extra_info: u64, request_context: u64,
     ) -> u64 = "cef_browser_host_create_browser_sync";
+    fn register_scheme_handler_factory(scheme: CefString, domain: CefString, factory: u64) -> i32 = "cef_register_scheme_handler_factory";
+    fn userfree_string(string: u64) = "cef_string_userfree_utf16_free";
 }
 
 /// Calls through function pointers CEF gave us.
@@ -24,4 +26,7 @@ pub extern service CefCall {
     @indirect fn get_object(fp: u64, browser: u64) -> u64;
     @indirect fn close_browser(fp: u64, host: u64, force: i32);
     @indirect fn load_url(fp: u64, frame: u64, url: CefString);
+    @indirect fn add_custom_scheme(fp: u64, registrar: u64, name: CefString, options: i32) -> i32;
+    @indirect fn set_status(fp: u64, response: u64, status: i32);
+    @indirect fn set_string(fp: u64, response: u64, value: CefString);
 }

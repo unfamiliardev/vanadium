@@ -5,6 +5,7 @@ extern service Copy {
     fn copy_CefString(@ptr mut dst: [u8], src: vanadium.cef.CefString, n: u64) = "RtlMoveMemory";
     fn copy_CefRect(@ptr mut dst: [u8], src: vanadium.cef.CefRect, n: u64) = "RtlMoveMemory";
     fn copy_CefBase(@ptr mut dst: [u8], src: vanadium.cef.CefBase, n: u64) = "RtlMoveMemory";
+    fn copy_CefBaseScoped(@ptr mut dst: [u8], src: vanadium.cef.CefBaseScoped, n: u64) = "RtlMoveMemory";
     fn copy_CefSettings(@ptr mut dst: [u8], src: vanadium.cef.CefSettings, n: u64) = "RtlMoveMemory";
     fn copy_CefBrowserSettings(@ptr mut dst: [u8], src: vanadium.cef.CefBrowserSettings, n: u64) = "RtlMoveMemory";
     fn copy_CefClient(@ptr mut dst: [u8], src: vanadium.cef.CefClient, n: u64) = "RtlMoveMemory";
@@ -14,6 +15,11 @@ extern service Copy {
     fn copy_CefBrowser(@ptr mut dst: [u8], src: vanadium.cef.CefBrowser, n: u64) = "RtlMoveMemory";
     fn copy_CefBrowserHost(@ptr mut dst: [u8], src: vanadium.cef.CefBrowserHost, n: u64) = "RtlMoveMemory";
     fn copy_CefFrame(@ptr mut dst: [u8], src: vanadium.cef.CefFrame, n: u64) = "RtlMoveMemory";
+    fn copy_CefSchemeRegistrar(@ptr mut dst: [u8], src: vanadium.cef.CefSchemeRegistrar, n: u64) = "RtlMoveMemory";
+    fn copy_CefSchemeHandlerFactory(@ptr mut dst: [u8], src: vanadium.cef.CefSchemeHandlerFactory, n: u64) = "RtlMoveMemory";
+    fn copy_CefResourceHandler(@ptr mut dst: [u8], src: vanadium.cef.CefResourceHandler, n: u64) = "RtlMoveMemory";
+    fn copy_CefRequest(@ptr mut dst: [u8], src: vanadium.cef.CefRequest, n: u64) = "RtlMoveMemory";
+    fn copy_CefResponse(@ptr mut dst: [u8], src: vanadium.cef.CefResponse, n: u64) = "RtlMoveMemory";
     fn copy_CefMainArgs(@ptr mut dst: [u8], src: vanadium.cef.CefMainArgs, n: u64) = "RtlMoveMemory";
     fn copy_CefWindowInfo(@ptr mut dst: [u8], src: vanadium.cef.CefWindowInfo, n: u64) = "RtlMoveMemory";
 }
@@ -42,6 +48,13 @@ fn marked_CefBase() -> vanadium.cef.CefBase {
         release: 0x0101010101010101u64,
         has_one_ref: 0x0101010101010101u64,
         has_at_least_one_ref: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefBaseScoped() -> vanadium.cef.CefBaseScoped {
+    vanadium.cef.CefBaseScoped {
+        size: 0x0101010101010101u64,
+        del: 0x0101010101010101u64,
     }
 }
 
@@ -310,6 +323,84 @@ fn marked_CefFrame() -> vanadium.cef.CefFrame {
     }
 }
 
+fn marked_CefSchemeRegistrar() -> vanadium.cef.CefSchemeRegistrar {
+    vanadium.cef.CefSchemeRegistrar {
+        base: marked_CefBaseScoped(),
+        add_custom_scheme: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefSchemeHandlerFactory() -> vanadium.cef.CefSchemeHandlerFactory {
+    vanadium.cef.CefSchemeHandlerFactory {
+        base: marked_CefBase(),
+        create: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefResourceHandler() -> vanadium.cef.CefResourceHandler {
+    vanadium.cef.CefResourceHandler {
+        base: marked_CefBase(),
+        open: 0x0101010101010101u64,
+        process_request: 0x0101010101010101u64,
+        get_response_headers: 0x0101010101010101u64,
+        skip: 0x0101010101010101u64,
+        read: 0x0101010101010101u64,
+        read_response: 0x0101010101010101u64,
+        cancel: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefRequest() -> vanadium.cef.CefRequest {
+    vanadium.cef.CefRequest {
+        base: marked_CefBase(),
+        is_read_only: 0x0101010101010101u64,
+        get_url: 0x0101010101010101u64,
+        set_url: 0x0101010101010101u64,
+        get_method: 0x0101010101010101u64,
+        set_method: 0x0101010101010101u64,
+        set_referrer: 0x0101010101010101u64,
+        get_referrer_url: 0x0101010101010101u64,
+        get_referrer_policy: 0x0101010101010101u64,
+        get_post_data: 0x0101010101010101u64,
+        set_post_data: 0x0101010101010101u64,
+        get_header_map: 0x0101010101010101u64,
+        set_header_map: 0x0101010101010101u64,
+        get_header_by_name: 0x0101010101010101u64,
+        set_header_by_name: 0x0101010101010101u64,
+        set: 0x0101010101010101u64,
+        get_flags: 0x0101010101010101u64,
+        set_flags: 0x0101010101010101u64,
+        get_first_party_for_cookies: 0x0101010101010101u64,
+        set_first_party_for_cookies: 0x0101010101010101u64,
+        get_resource_type: 0x0101010101010101u64,
+        get_transition_type: 0x0101010101010101u64,
+        get_identifier: 0x0101010101010101u64,
+    }
+}
+
+fn marked_CefResponse() -> vanadium.cef.CefResponse {
+    vanadium.cef.CefResponse {
+        base: marked_CefBase(),
+        is_read_only: 0x0101010101010101u64,
+        get_error: 0x0101010101010101u64,
+        set_error: 0x0101010101010101u64,
+        get_status: 0x0101010101010101u64,
+        set_status: 0x0101010101010101u64,
+        get_status_text: 0x0101010101010101u64,
+        set_status_text: 0x0101010101010101u64,
+        get_mime_type: 0x0101010101010101u64,
+        set_mime_type: 0x0101010101010101u64,
+        get_charset: 0x0101010101010101u64,
+        set_charset: 0x0101010101010101u64,
+        get_header_by_name: 0x0101010101010101u64,
+        set_header_by_name: 0x0101010101010101u64,
+        get_header_map: 0x0101010101010101u64,
+        set_header_map: 0x0101010101010101u64,
+        get_url: 0x0101010101010101u64,
+        set_url: 0x0101010101010101u64,
+    }
+}
+
 fn marked_CefMainArgs() -> vanadium.cef.CefMainArgs {
     vanadium.cef.CefMainArgs {
         instance: 0x0101010101010101u64,
@@ -467,6 +558,29 @@ fn dump_CefBase() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
         let buf = Vec<u8>.filled(n, 0u8)
         Copy.copy_CefBase(mut buf, s, n)
         report("cef_base_ref_counted_t.has_at_least_one_ref", before, buf)?
+    }
+}
+
+fn dump_CefBaseScoped() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefBaseScoped>()
+    std.sys.Stdio.write_out("cef_base_scoped_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefBaseScoped()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBaseScoped(mut before, s, n)
+        s.size = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBaseScoped(mut buf, s, n)
+        report("cef_base_scoped_t.size", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefBaseScoped()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBaseScoped(mut before, s, n)
+        s.del = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefBaseScoped(mut buf, s, n)
+        report("cef_base_scoped_t.del", before, buf)?
     }
 }
 
@@ -2495,6 +2609,508 @@ fn dump_CefFrame() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
     }
 }
 
+fn dump_CefSchemeRegistrar() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefSchemeRegistrar>()
+    std.sys.Stdio.write_out("cef_scheme_registrar_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefSchemeRegistrar()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeRegistrar(mut before, s, n)
+        s.base = marked_CefBaseScoped()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeRegistrar(mut buf, s, n)
+        report("cef_scheme_registrar_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefSchemeRegistrar()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeRegistrar(mut before, s, n)
+        s.add_custom_scheme = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeRegistrar(mut buf, s, n)
+        report("cef_scheme_registrar_t.add_custom_scheme", before, buf)?
+    }
+}
+
+fn dump_CefSchemeHandlerFactory() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefSchemeHandlerFactory>()
+    std.sys.Stdio.write_out("cef_scheme_handler_factory_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefSchemeHandlerFactory()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeHandlerFactory(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeHandlerFactory(mut buf, s, n)
+        report("cef_scheme_handler_factory_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefSchemeHandlerFactory()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeHandlerFactory(mut before, s, n)
+        s.create = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefSchemeHandlerFactory(mut buf, s, n)
+        report("cef_scheme_handler_factory_t.create", before, buf)?
+    }
+}
+
+fn dump_CefResourceHandler() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefResourceHandler>()
+    std.sys.Stdio.write_out("cef_resource_handler_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.open = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.open", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.process_request = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.process_request", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.get_response_headers = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.get_response_headers", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.skip = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.skip", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.read = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.read", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.read_response = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.read_response", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResourceHandler()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut before, s, n)
+        s.cancel = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResourceHandler(mut buf, s, n)
+        report("cef_resource_handler_t.cancel", before, buf)?
+    }
+}
+
+fn dump_CefRequest() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefRequest>()
+    std.sys.Stdio.write_out("cef_request_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.is_read_only = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.is_read_only", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_url = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_url", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_url = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_url", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_method = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_method", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_method = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_method", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_referrer = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_referrer", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_referrer_url = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_referrer_url", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_referrer_policy = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_referrer_policy", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_post_data = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_post_data", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_post_data = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_post_data", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_header_map = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_header_map", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_header_map = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_header_map", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_header_by_name = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_header_by_name", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_header_by_name = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_header_by_name", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_flags = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_flags", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_flags = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_flags", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_first_party_for_cookies = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_first_party_for_cookies", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.set_first_party_for_cookies = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.set_first_party_for_cookies", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_resource_type = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_resource_type", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_transition_type = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_transition_type", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefRequest()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut before, s, n)
+        s.get_identifier = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefRequest(mut buf, s, n)
+        report("cef_request_t.get_identifier", before, buf)?
+    }
+}
+
+fn dump_CefResponse() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
+    let n = std.mem.size_of<vanadium.cef.CefResponse>()
+    std.sys.Stdio.write_out("cef_response_t size $n\n")?
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.base = marked_CefBase()
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.base", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.is_read_only = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.is_read_only", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_error = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_error", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_error = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_error", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_status = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_status", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_status = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_status", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_status_text = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_status_text", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_status_text = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_status_text", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_mime_type = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_mime_type", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_mime_type = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_mime_type", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_charset = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_charset", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_charset = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_charset", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_header_by_name = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_header_by_name", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_header_by_name = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_header_by_name", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_header_map = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_header_map", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_header_map = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_header_map", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.get_url = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.get_url", before, buf)?
+    }
+    {
+        let s = vanadium.cef.zero_CefResponse()
+        let before = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut before, s, n)
+        s.set_url = 0x0101010101010101u64
+        let buf = Vec<u8>.filled(n, 0u8)
+        Copy.copy_CefResponse(mut buf, s, n)
+        report("cef_response_t.set_url", before, buf)?
+    }
+}
+
 fn dump_CefMainArgs() needs { std.sys.Stdio, Copy } fails { std.sys.IoError } {
     let n = std.mem.size_of<vanadium.cef.CefMainArgs>()
     std.sys.Stdio.write_out("cef_main_args_t size $n\n")?
@@ -2627,6 +3243,7 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         dump_CefString()?
         dump_CefRect()?
         dump_CefBase()?
+        dump_CefBaseScoped()?
         dump_CefSettings()?
         dump_CefBrowserSettings()?
         dump_CefClient()?
@@ -2636,6 +3253,11 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
         dump_CefBrowser()?
         dump_CefBrowserHost()?
         dump_CefFrame()?
+        dump_CefSchemeRegistrar()?
+        dump_CefSchemeHandlerFactory()?
+        dump_CefResourceHandler()?
+        dump_CefRequest()?
+        dump_CefResponse()?
         dump_CefMainArgs()?
         dump_CefWindowInfo()?
     }

@@ -4,8 +4,6 @@
 /// before `run_helper_process` runs in every process.
 namespace vanadium.demo
 
-const PAGE: str = "data:text/html,<body style='background:%23223;color:%23eee;font:32px sans-serif'><p>Second window: 480 by 360, not resizable."
-
 @export("vanadium_main")
 pub fn main(sandbox: u64) -> i32 {
     provide { std.sys.Host } {
@@ -33,7 +31,10 @@ fn run(sandbox: u64) -> i32
         match event {
             .Ready => {
                 open(mut app, .{ width: 1280i32, height: 800i32 }, "https://camconnecting.cam/")?
-                open(mut app, .{ width: 480i32, height: 360i32, title: "Vanadium: second", resizable: false }, PAGE)?
+                if !app.serve_directory("demo") {
+                    std.sys.Stdio.eprintln("vanadium: could not serve the demo folder")
+                }
+                open(mut app, .{ width: 480i32, height: 360i32, title: "Vanadium: app://", resizable: false }, "app://demo/index.html")?
             }
             .WindowAllClosed => app.quit(),
             .Quit => break,

@@ -1,0 +1,29 @@
+namespace vanadium.protocol
+
+fn path(url: str) -> str {
+    relative_path(url) ?? "REFUSED"
+}
+
+test "ordinary files resolve inside the folder" {
+    assert path("app://demo/index.html") == "index.html"
+    assert path("app://demo/a/b.css?v=2#top") == "a/b.css"
+    assert path("app://demo/a%20b.txt") == "a b.txt"
+    assert path("app://demo/") == "index.html"
+    assert path("app://demo") == "index.html"
+}
+
+test "nothing escapes the folder or names a device" {
+    assert path("app://demo/../secret") == "REFUSED"
+    assert path("app://demo/%2e%2e/secret") == "REFUSED"
+    assert path("app://demo/..%2fsecret") == "REFUSED"
+    assert path("app://demo/..%5csecret") == "REFUSED"
+    assert path("app://demo/C%3a/Windows/win.ini") == "REFUSED"
+    assert path("app://demo/a.txt::$$DATA") == "REFUSED"
+    assert path("app://demo/a.txt.") == "REFUSED"
+    assert path("app://demo/a%00.txt") == "REFUSED"
+    assert path("app://demo/nul") == "REFUSED"
+    assert path("app://demo/com1.txt") == "REFUSED"
+    assert path("app://demo/%zz") == "REFUSED"
+    assert path("file:///C:/Windows/win.ini") == "REFUSED"
+    assert path("app://demo/console.js") == "console.js"
+}

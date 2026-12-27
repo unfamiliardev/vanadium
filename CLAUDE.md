@@ -26,6 +26,7 @@ From the repository root:
 powershell -ExecutionPolicy Bypass -File tools\build.ps1   # -> build\vanadium.exe
 .\build\vanadium.exe
 bash tools/check-layout.sh                                 # CEF struct layout vs headers
+bash tools/test.sh                                         # unit tests (tests/unit)
 ```
 The build emits `build\vanadium.dll`; `vanadium.exe` is CEF's `bootstrapc.exe`, which loads it.
 Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.exe`.
@@ -37,6 +38,8 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
   Add a struct to its `STRUCTS` list, then run `check-layout.sh`. Never edit generated files.
 
 ## Decisions
+- `app://` is the one custom scheme, registered in every process; `app.serve_directory(folder)`
+  serves files (path rules in `src/protocol_path.blood`). No per-request events yet.
 - Events are pulled, not subscribed: `match app.next_event()` (user's choice, 2026-12). No `app.on`.
 - `WindowOptions.width/height` are the page area (Electron defaults to the outer window).
 - CEF 156.0.35+gee5e2fa+chromium-156.0.8078.149, windows64 minimal, in `third_party/cef/156`
@@ -75,3 +78,6 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - Calling `cef_run_message_loop` again after quitting it crashes in libcef (0x80000003). To keep
   control in Blood, poll `cef_do_message_loop_work` with a 10 ms `MsgWaitForMultipleObjectsEx`
   (tested: two windows, clean exit, idle main process ~2% of one core).
+- `blood test` and plain `.exe` builds of the root package fail to link (`blood_last_trap_code`
+  exists only in DLLs). Test pure code in its own package, as `tools/test.sh` does.
+- Per-request CEF objects need real reference counts behind a lock. Verified: 310 created, 310 freed.

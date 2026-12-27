@@ -14,6 +14,7 @@ STRUCTS = [
     ("cef_string_t", "CefString", None, "common"),
     ("cef_rect_t", "CefRect", "internal/cef_types_geometry.h", "common"),
     ("cef_base_ref_counted_t", "CefBase", "capi/cef_base_capi.h", "common"),
+    ("cef_base_scoped_t", "CefBaseScoped", "capi/cef_base_capi.h", "common"),
     ("cef_settings_t", "CefSettings", "internal/cef_types.h", "common"),
     ("cef_browser_settings_t", "CefBrowserSettings", "internal/cef_types.h", "common"),
     ("cef_client_t", "CefClient", "capi/cef_client_capi.h", "common"),
@@ -24,6 +25,11 @@ STRUCTS = [
     ("cef_browser_t", "CefBrowser", "capi/cef_browser_capi.h", "common"),
     ("cef_browser_host_t", "CefBrowserHost", "capi/cef_browser_capi.h", "common"),
     ("cef_frame_t", "CefFrame", "capi/cef_frame_capi.h", "common"),
+    ("cef_scheme_registrar_t", "CefSchemeRegistrar", "capi/cef_scheme_capi.h", "common"),
+    ("cef_scheme_handler_factory_t", "CefSchemeHandlerFactory", "capi/cef_scheme_capi.h", "common"),
+    ("cef_resource_handler_t", "CefResourceHandler", "capi/cef_resource_handler_capi.h", "common"),
+    ("cef_request_t", "CefRequest", "capi/cef_request_capi.h", "common"),
+    ("cef_response_t", "CefResponse", "capi/cef_response_capi.h", "common"),
     ("cef_main_args_t", "CefMainArgs", "internal/cef_types_win.h", "windows"),
     ("cef_window_info_t", "CefWindowInfo", "internal/cef_types_win.h", "windows"),
 ]
@@ -34,7 +40,7 @@ SCALARS = {
     "HINSTANCE": "u64",
 }
 NESTED = {"cef_string_t": "CefString", "cef_rect_t": "CefRect",
-          "cef_base_ref_counted_t": "CefBase"}
+          "cef_base_ref_counted_t": "CefBase", "cef_base_scoped_t": "CefBaseScoped"}
 
 
 def active(cond):

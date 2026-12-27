@@ -7,6 +7,11 @@ pub extern service Win32 {
     fn heap_alloc(heap: u64, flags: u32, bytes: u64) -> u64 = "HeapAlloc";
     fn heap_free(heap: u64, flags: u32, address: u64) -> i32 = "HeapFree";
     fn copy_u16(dst: u64, @ptr src: [u16], bytes: u64) = "RtlMoveMemory";
+    fn move_memory(dst: u64, src: u64, bytes: u64) = "memmove";
+    fn copy_u8(dst: u64, @ptr src: [u8], bytes: u64) = "memcpy";
+    fn acquire_lock(lock: u64) = "AcquireSRWLockExclusive";
+    fn release_lock(lock: u64) = "ReleaseSRWLockExclusive";
+    fn module_path(module: u64, @ptr mut path: [u16], size: u32) -> u32 = "GetModuleFileNameW";
     fn msg_wait(count: u32, handles: u64, ms: u32, mask: u32, flags: u32) -> u32 = "MsgWaitForMultipleObjectsEx";
 }
 
@@ -43,6 +48,32 @@ pub fn cef_string(s: str) -> vanadium.cef.CefString needs { Win32 } {
     let p = alloc(bytes)
     Win32.copy_u16(p, units, bytes)
     vanadium.cef.CefString { str: p, length, dtor: 0u64 }
+}
+
+pub fn copy_raw(dst: u64, src: u64, bytes: u64) needs { Win32 } {
+    Win32.move_memory(dst, src, bytes)
+}
+
+pub fn copy_bytes(dst: u64, bytes: [u8]) needs { Win32 } {
+    Win32.copy_u8(dst, bytes, bytes.len)
+}
+
+/// A slim reader/writer lock; a zeroed word is an unlocked one.
+pub fn lock(address: u64) needs { Win32 } { Win32.acquire_lock(address) }
+pub fn unlock(address: u64) needs { Win32 } { Win32.release_lock(address) }
+
+/// `path` as given if absolute, else relative to the folder holding the executable.
+pub fn from_app_dir(path: str) -> str needs { Win32 } {
+    if path.contains(":") || path.starts_with("\\") { return path.clone() }
+    let buffer = Vec<u16>.filled(32768u64, 0u16)
+    let length = Win32.module_path(0u64, mut buffer, 32768u32).to_u64()
+    let end = 0u64
+    for i in 0u64..length {
+        if buffer[i] == 92u16 { end = i }
+    }
+    buffer.truncate(end)
+    let dir = std.utf16.utf16_to_utf8_lossy(buffer)
+    "$dir\\$path"
 }
 
 pub fn main_args() -> vanadium.cef.CefMainArgs needs { Win32 } {

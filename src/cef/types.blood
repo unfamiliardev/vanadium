@@ -58,6 +58,21 @@ pub fn zero_CefBase() -> CefBase {
     }
 }
 
+/// `cef_base_scoped_t`
+@repr(C)
+@derive(Copy)
+pub struct CefBaseScoped {
+    size: u64
+    del: u64
+}
+
+pub fn zero_CefBaseScoped() -> CefBaseScoped {
+    CefBaseScoped {
+        size: 0u64,
+        del: 0u64,
+    }
+}
+
 /// `cef_settings_t`
 @repr(C)
 @derive(Copy)
@@ -594,5 +609,166 @@ pub fn zero_CefFrame() -> CefFrame {
         visit_dom: 0u64,
         create_urlrequest: 0u64,
         send_process_message: 0u64,
+    }
+}
+
+/// `cef_scheme_registrar_t`
+@repr(C)
+@derive(Copy)
+pub struct CefSchemeRegistrar {
+    base: CefBaseScoped
+    add_custom_scheme: u64
+}
+
+pub fn zero_CefSchemeRegistrar() -> CefSchemeRegistrar {
+    CefSchemeRegistrar {
+        base: zero_CefBaseScoped(),
+        add_custom_scheme: 0u64,
+    }
+}
+
+/// `cef_scheme_handler_factory_t`
+@repr(C)
+@derive(Copy)
+pub struct CefSchemeHandlerFactory {
+    base: CefBase
+    create: u64
+}
+
+pub fn zero_CefSchemeHandlerFactory() -> CefSchemeHandlerFactory {
+    CefSchemeHandlerFactory {
+        base: zero_CefBase(),
+        create: 0u64,
+    }
+}
+
+/// `cef_resource_handler_t`
+@repr(C)
+@derive(Copy)
+pub struct CefResourceHandler {
+    base: CefBase
+    open: u64
+    process_request: u64
+    get_response_headers: u64
+    skip: u64
+    read: u64
+    read_response: u64
+    cancel: u64
+}
+
+pub fn zero_CefResourceHandler() -> CefResourceHandler {
+    CefResourceHandler {
+        base: zero_CefBase(),
+        open: 0u64,
+        process_request: 0u64,
+        get_response_headers: 0u64,
+        skip: 0u64,
+        read: 0u64,
+        read_response: 0u64,
+        cancel: 0u64,
+    }
+}
+
+/// `cef_request_t`
+@repr(C)
+@derive(Copy)
+pub struct CefRequest {
+    base: CefBase
+    is_read_only: u64
+    get_url: u64
+    set_url: u64
+    get_method: u64
+    set_method: u64
+    set_referrer: u64
+    get_referrer_url: u64
+    get_referrer_policy: u64
+    get_post_data: u64
+    set_post_data: u64
+    get_header_map: u64
+    set_header_map: u64
+    get_header_by_name: u64
+    set_header_by_name: u64
+    set: u64
+    get_flags: u64
+    set_flags: u64
+    get_first_party_for_cookies: u64
+    set_first_party_for_cookies: u64
+    get_resource_type: u64
+    get_transition_type: u64
+    get_identifier: u64
+}
+
+pub fn zero_CefRequest() -> CefRequest {
+    CefRequest {
+        base: zero_CefBase(),
+        is_read_only: 0u64,
+        get_url: 0u64,
+        set_url: 0u64,
+        get_method: 0u64,
+        set_method: 0u64,
+        set_referrer: 0u64,
+        get_referrer_url: 0u64,
+        get_referrer_policy: 0u64,
+        get_post_data: 0u64,
+        set_post_data: 0u64,
+        get_header_map: 0u64,
+        set_header_map: 0u64,
+        get_header_by_name: 0u64,
+        set_header_by_name: 0u64,
+        set: 0u64,
+        get_flags: 0u64,
+        set_flags: 0u64,
+        get_first_party_for_cookies: 0u64,
+        set_first_party_for_cookies: 0u64,
+        get_resource_type: 0u64,
+        get_transition_type: 0u64,
+        get_identifier: 0u64,
+    }
+}
+
+/// `cef_response_t`
+@repr(C)
+@derive(Copy)
+pub struct CefResponse {
+    base: CefBase
+    is_read_only: u64
+    get_error: u64
+    set_error: u64
+    get_status: u64
+    set_status: u64
+    get_status_text: u64
+    set_status_text: u64
+    get_mime_type: u64
+    set_mime_type: u64
+    get_charset: u64
+    set_charset: u64
+    get_header_by_name: u64
+    set_header_by_name: u64
+    get_header_map: u64
+    set_header_map: u64
+    get_url: u64
+    set_url: u64
+}
+
+pub fn zero_CefResponse() -> CefResponse {
+    CefResponse {
+        base: zero_CefBase(),
+        is_read_only: 0u64,
+        get_error: 0u64,
+        set_error: 0u64,
+        get_status: 0u64,
+        set_status: 0u64,
+        get_status_text: 0u64,
+        set_status_text: 0u64,
+        get_mime_type: 0u64,
+        set_mime_type: 0u64,
+        get_charset: 0u64,
+        set_charset: 0u64,
+        get_header_by_name: 0u64,
+        set_header_by_name: 0u64,
+        get_header_map: 0u64,
+        set_header_map: 0u64,
+        get_url: 0u64,
+        set_url: 0u64,
     }
 }

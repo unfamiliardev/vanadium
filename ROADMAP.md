@@ -9,7 +9,7 @@ A milestone is done only when its demo has been run and its output seen.
 |---|---|---|---|
 | 1 | Toolchain, C callbacks, one CEF window | hello world; a C struct's function pointer calls Blood; a window loads https://camconnecting.cam/, close exits 0 with no leftover processes | **done** (2026-12-27) |
 | 2 | `app` + `BrowserWindow` | a Blood main program opens two windows with options, handles `ready` and `window-all-closed` | **done** (both windows closed with X by hand: exit 0, no leftovers) |
-| 3 | Sandboxed renderers + custom protocols | `app://` page served from disk, renderer sandbox confirmed on | not started |
+| 3 | Sandboxed renderers + custom protocols | `app://` page served from disk, renderer sandbox confirmed on | **done** |
 | 4 | `preload`, `contextBridge`, `ipcMain`, `ipcRenderer` | page button round-trips a message to Blood (`send` and `invoke`); page cannot reach anything not exposed | not started |
 | 5 | `Menu`, `Tray`, `dialog` | app menu, context menu, tray icon, open/save dialogs | not started |
 | 6 | `Notification`, `clipboard`, `shell`, DevTools | one demo app exercising each | not started |

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Unit tests for the parts that need no CEF. Run from anywhere.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$PATH:$LOCALAPPDATA/Programs/Blood/bin"
+# Their own package: a test binary cannot link the DLL-only symbols the app uses.
+rm -rf build/unitpkg
+mkdir -p build/unitpkg
+cp src/protocol_path.blood tests/unit/*_tests.blood build/unitpkg/
+printf 'Package { name: "unit" }\n' > build/unitpkg/package.blood
+cd build/unitpkg && blood test

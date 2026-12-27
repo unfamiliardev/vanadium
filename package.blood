@@ -14,6 +14,11 @@ Package {
             "GetProcessHeap",
             "HeapAlloc",
             "HeapFree",
+            "memmove",
+            "memcpy",
+            "AcquireSRWLockExclusive",
+            "ReleaseSRWLockExclusive",
+            "GetModuleFileNameW",
             "MsgWaitForMultipleObjectsEx",
         ]
         windows: Link {

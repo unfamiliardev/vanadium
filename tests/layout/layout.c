@@ -8,6 +8,10 @@
 #include "include/capi/cef_client_capi.h"
 #include "include/capi/cef_frame_capi.h"
 #include "include/capi/cef_life_span_handler_capi.h"
+#include "include/capi/cef_request_capi.h"
+#include "include/capi/cef_resource_handler_capi.h"
+#include "include/capi/cef_response_capi.h"
+#include "include/capi/cef_scheme_capi.h"
 int main(void) {
   printf("cef_string_t size %zu\n", sizeof(cef_string_t));
   printf("cef_string_t.str %zu %zu\n", offsetof(cef_string_t, str), sizeof(((cef_string_t*)0)->str));
@@ -24,6 +28,9 @@ int main(void) {
   printf("cef_base_ref_counted_t.release %zu %zu\n", offsetof(cef_base_ref_counted_t, release), sizeof(((cef_base_ref_counted_t*)0)->release));
   printf("cef_base_ref_counted_t.has_one_ref %zu %zu\n", offsetof(cef_base_ref_counted_t, has_one_ref), sizeof(((cef_base_ref_counted_t*)0)->has_one_ref));
   printf("cef_base_ref_counted_t.has_at_least_one_ref %zu %zu\n", offsetof(cef_base_ref_counted_t, has_at_least_one_ref), sizeof(((cef_base_ref_counted_t*)0)->has_at_least_one_ref));
+  printf("cef_base_scoped_t size %zu\n", sizeof(cef_base_scoped_t));
+  printf("cef_base_scoped_t.size %zu %zu\n", offsetof(cef_base_scoped_t, size), sizeof(((cef_base_scoped_t*)0)->size));
+  printf("cef_base_scoped_t.del %zu %zu\n", offsetof(cef_base_scoped_t, del), sizeof(((cef_base_scoped_t*)0)->del));
   printf("cef_settings_t size %zu\n", sizeof(cef_settings_t));
   printf("cef_settings_t.size %zu %zu\n", offsetof(cef_settings_t, size), sizeof(((cef_settings_t*)0)->size));
   printf("cef_settings_t.no_sandbox %zu %zu\n", offsetof(cef_settings_t, no_sandbox), sizeof(((cef_settings_t*)0)->no_sandbox));
@@ -253,6 +260,64 @@ int main(void) {
   printf("cef_frame_t.visit_dom %zu %zu\n", offsetof(cef_frame_t, visit_dom), sizeof(((cef_frame_t*)0)->visit_dom));
   printf("cef_frame_t.create_urlrequest %zu %zu\n", offsetof(cef_frame_t, create_urlrequest), sizeof(((cef_frame_t*)0)->create_urlrequest));
   printf("cef_frame_t.send_process_message %zu %zu\n", offsetof(cef_frame_t, send_process_message), sizeof(((cef_frame_t*)0)->send_process_message));
+  printf("cef_scheme_registrar_t size %zu\n", sizeof(cef_scheme_registrar_t));
+  printf("cef_scheme_registrar_t.base %zu %zu\n", offsetof(cef_scheme_registrar_t, base), sizeof(((cef_scheme_registrar_t*)0)->base));
+  printf("cef_scheme_registrar_t.add_custom_scheme %zu %zu\n", offsetof(cef_scheme_registrar_t, add_custom_scheme), sizeof(((cef_scheme_registrar_t*)0)->add_custom_scheme));
+  printf("cef_scheme_handler_factory_t size %zu\n", sizeof(cef_scheme_handler_factory_t));
+  printf("cef_scheme_handler_factory_t.base %zu %zu\n", offsetof(cef_scheme_handler_factory_t, base), sizeof(((cef_scheme_handler_factory_t*)0)->base));
+  printf("cef_scheme_handler_factory_t.create %zu %zu\n", offsetof(cef_scheme_handler_factory_t, create), sizeof(((cef_scheme_handler_factory_t*)0)->create));
+  printf("cef_resource_handler_t size %zu\n", sizeof(cef_resource_handler_t));
+  printf("cef_resource_handler_t.base %zu %zu\n", offsetof(cef_resource_handler_t, base), sizeof(((cef_resource_handler_t*)0)->base));
+  printf("cef_resource_handler_t.open %zu %zu\n", offsetof(cef_resource_handler_t, open), sizeof(((cef_resource_handler_t*)0)->open));
+  printf("cef_resource_handler_t.process_request %zu %zu\n", offsetof(cef_resource_handler_t, process_request), sizeof(((cef_resource_handler_t*)0)->process_request));
+  printf("cef_resource_handler_t.get_response_headers %zu %zu\n", offsetof(cef_resource_handler_t, get_response_headers), sizeof(((cef_resource_handler_t*)0)->get_response_headers));
+  printf("cef_resource_handler_t.skip %zu %zu\n", offsetof(cef_resource_handler_t, skip), sizeof(((cef_resource_handler_t*)0)->skip));
+  printf("cef_resource_handler_t.read %zu %zu\n", offsetof(cef_resource_handler_t, read), sizeof(((cef_resource_handler_t*)0)->read));
+  printf("cef_resource_handler_t.read_response %zu %zu\n", offsetof(cef_resource_handler_t, read_response), sizeof(((cef_resource_handler_t*)0)->read_response));
+  printf("cef_resource_handler_t.cancel %zu %zu\n", offsetof(cef_resource_handler_t, cancel), sizeof(((cef_resource_handler_t*)0)->cancel));
+  printf("cef_request_t size %zu\n", sizeof(cef_request_t));
+  printf("cef_request_t.base %zu %zu\n", offsetof(cef_request_t, base), sizeof(((cef_request_t*)0)->base));
+  printf("cef_request_t.is_read_only %zu %zu\n", offsetof(cef_request_t, is_read_only), sizeof(((cef_request_t*)0)->is_read_only));
+  printf("cef_request_t.get_url %zu %zu\n", offsetof(cef_request_t, get_url), sizeof(((cef_request_t*)0)->get_url));
+  printf("cef_request_t.set_url %zu %zu\n", offsetof(cef_request_t, set_url), sizeof(((cef_request_t*)0)->set_url));
+  printf("cef_request_t.get_method %zu %zu\n", offsetof(cef_request_t, get_method), sizeof(((cef_request_t*)0)->get_method));
+  printf("cef_request_t.set_method %zu %zu\n", offsetof(cef_request_t, set_method), sizeof(((cef_request_t*)0)->set_method));
+  printf("cef_request_t.set_referrer %zu %zu\n", offsetof(cef_request_t, set_referrer), sizeof(((cef_request_t*)0)->set_referrer));
+  printf("cef_request_t.get_referrer_url %zu %zu\n", offsetof(cef_request_t, get_referrer_url), sizeof(((cef_request_t*)0)->get_referrer_url));
+  printf("cef_request_t.get_referrer_policy %zu %zu\n", offsetof(cef_request_t, get_referrer_policy), sizeof(((cef_request_t*)0)->get_referrer_policy));
+  printf("cef_request_t.get_post_data %zu %zu\n", offsetof(cef_request_t, get_post_data), sizeof(((cef_request_t*)0)->get_post_data));
+  printf("cef_request_t.set_post_data %zu %zu\n", offsetof(cef_request_t, set_post_data), sizeof(((cef_request_t*)0)->set_post_data));
+  printf("cef_request_t.get_header_map %zu %zu\n", offsetof(cef_request_t, get_header_map), sizeof(((cef_request_t*)0)->get_header_map));
+  printf("cef_request_t.set_header_map %zu %zu\n", offsetof(cef_request_t, set_header_map), sizeof(((cef_request_t*)0)->set_header_map));
+  printf("cef_request_t.get_header_by_name %zu %zu\n", offsetof(cef_request_t, get_header_by_name), sizeof(((cef_request_t*)0)->get_header_by_name));
+  printf("cef_request_t.set_header_by_name %zu %zu\n", offsetof(cef_request_t, set_header_by_name), sizeof(((cef_request_t*)0)->set_header_by_name));
+  printf("cef_request_t.set %zu %zu\n", offsetof(cef_request_t, set), sizeof(((cef_request_t*)0)->set));
+  printf("cef_request_t.get_flags %zu %zu\n", offsetof(cef_request_t, get_flags), sizeof(((cef_request_t*)0)->get_flags));
+  printf("cef_request_t.set_flags %zu %zu\n", offsetof(cef_request_t, set_flags), sizeof(((cef_request_t*)0)->set_flags));
+  printf("cef_request_t.get_first_party_for_cookies %zu %zu\n", offsetof(cef_request_t, get_first_party_for_cookies), sizeof(((cef_request_t*)0)->get_first_party_for_cookies));
+  printf("cef_request_t.set_first_party_for_cookies %zu %zu\n", offsetof(cef_request_t, set_first_party_for_cookies), sizeof(((cef_request_t*)0)->set_first_party_for_cookies));
+  printf("cef_request_t.get_resource_type %zu %zu\n", offsetof(cef_request_t, get_resource_type), sizeof(((cef_request_t*)0)->get_resource_type));
+  printf("cef_request_t.get_transition_type %zu %zu\n", offsetof(cef_request_t, get_transition_type), sizeof(((cef_request_t*)0)->get_transition_type));
+  printf("cef_request_t.get_identifier %zu %zu\n", offsetof(cef_request_t, get_identifier), sizeof(((cef_request_t*)0)->get_identifier));
+  printf("cef_response_t size %zu\n", sizeof(cef_response_t));
+  printf("cef_response_t.base %zu %zu\n", offsetof(cef_response_t, base), sizeof(((cef_response_t*)0)->base));
+  printf("cef_response_t.is_read_only %zu %zu\n", offsetof(cef_response_t, is_read_only), sizeof(((cef_response_t*)0)->is_read_only));
+  printf("cef_response_t.get_error %zu %zu\n", offsetof(cef_response_t, get_error), sizeof(((cef_response_t*)0)->get_error));
+  printf("cef_response_t.set_error %zu %zu\n", offsetof(cef_response_t, set_error), sizeof(((cef_response_t*)0)->set_error));
+  printf("cef_response_t.get_status %zu %zu\n", offsetof(cef_response_t, get_status), sizeof(((cef_response_t*)0)->get_status));
+  printf("cef_response_t.set_status %zu %zu\n", offsetof(cef_response_t, set_status), sizeof(((cef_response_t*)0)->set_status));
+  printf("cef_response_t.get_status_text %zu %zu\n", offsetof(cef_response_t, get_status_text), sizeof(((cef_response_t*)0)->get_status_text));
+  printf("cef_response_t.set_status_text %zu %zu\n", offsetof(cef_response_t, set_status_text), sizeof(((cef_response_t*)0)->set_status_text));
+  printf("cef_response_t.get_mime_type %zu %zu\n", offsetof(cef_response_t, get_mime_type), sizeof(((cef_response_t*)0)->get_mime_type));
+  printf("cef_response_t.set_mime_type %zu %zu\n", offsetof(cef_response_t, set_mime_type), sizeof(((cef_response_t*)0)->set_mime_type));
+  printf("cef_response_t.get_charset %zu %zu\n", offsetof(cef_response_t, get_charset), sizeof(((cef_response_t*)0)->get_charset));
+  printf("cef_response_t.set_charset %zu %zu\n", offsetof(cef_response_t, set_charset), sizeof(((cef_response_t*)0)->set_charset));
+  printf("cef_response_t.get_header_by_name %zu %zu\n", offsetof(cef_response_t, get_header_by_name), sizeof(((cef_response_t*)0)->get_header_by_name));
+  printf("cef_response_t.set_header_by_name %zu %zu\n", offsetof(cef_response_t, set_header_by_name), sizeof(((cef_response_t*)0)->set_header_by_name));
+  printf("cef_response_t.get_header_map %zu %zu\n", offsetof(cef_response_t, get_header_map), sizeof(((cef_response_t*)0)->get_header_map));
+  printf("cef_response_t.set_header_map %zu %zu\n", offsetof(cef_response_t, set_header_map), sizeof(((cef_response_t*)0)->set_header_map));
+  printf("cef_response_t.get_url %zu %zu\n", offsetof(cef_response_t, get_url), sizeof(((cef_response_t*)0)->get_url));
+  printf("cef_response_t.set_url %zu %zu\n", offsetof(cef_response_t, set_url), sizeof(((cef_response_t*)0)->set_url));
   printf("cef_main_args_t size %zu\n", sizeof(cef_main_args_t));
   printf("cef_main_args_t.instance %zu %zu\n", offsetof(cef_main_args_t, instance), sizeof(((cef_main_args_t*)0)->instance));
   printf("cef_window_info_t size %zu\n", sizeof(cef_window_info_t));

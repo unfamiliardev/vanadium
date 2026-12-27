@@ -4,7 +4,10 @@
 /// its state can live in ordinary local variables. See `src/main.blood`.
 namespace vanadium
 
-pub bundle Runtime = { vanadium.cef.Cef, vanadium.cef.CefCall, vanadium.cef.Callbacks, vanadium.platform.Win32 }
+pub bundle Runtime = {
+    vanadium.cef.Cef, vanadium.cef.CefCall, vanadium.cef.Callbacks, vanadium.cef.SchemeCallbacks,
+    vanadium.platform.Win32,
+}
 
 @derive(Copy, Eq, Show)
 pub enum Event {
@@ -41,11 +44,16 @@ pub struct BrowserWindow {
 /// Runs this process as one of Chromium's helper processes if it was started as one, and
 /// returns its exit code; the app must then return it at once. `.None` in the main process.
 /// `sandbox` is the value `vanadium_main` was given.
-pub fn run_helper_process(sandbox: u64) -> Option<i32> needs { Runtime } {
+pub fn run_helper_process(sandbox: u64) -> Option<i32> needs { Runtime, std.Unsafe } {
     // Must be the first CEF call: it fixes the struct layouts CEF will expect.
     let _ = vanadium.cef.Cef.api_hash(vanadium.cef.API_VERSION, 0i32)
-    let code = vanadium.cef.Cef.execute_process(vanadium.platform.main_args(), 0u64, sandbox)
-    if code >= 0i32 { .Some(code) } else { .None }
+    // Helper processes need the app object too: they register the `app://` scheme as well.
+    let state = vanadium.platform.alloc(vanadium.cef.state_bytes())
+    vanadium.cef.write_state(state)
+    let args = vanadium.platform.main_args()
+    let code = vanadium.cef.Cef.execute_process(args, vanadium.cef.app_ptr(state), sandbox)
+    if code >= 0i32 { return .Some(code) }
+    .None
 }
 
 /// Starts CEF. `name` chooses the profile folder. `.None` if CEF refused to start.
@@ -89,6 +97,13 @@ pub fn App.next_event(mut app: App) -> Event needs { Runtime, std.Unsafe } {
         vanadium.platform.wait_for_work()
     }
     .Quit
+}
+
+/// Serves the files of `folder` at `app://<any host>/...`, like Electron's `protocol.handle`.
+/// A relative `folder` is next to the executable. Only valid after `.Ready`.
+pub fn App.serve_directory(app: App, folder: str) -> bool needs { Runtime, std.Unsafe } {
+    assert app.ready_sent && !app.done
+    vanadium.cef.serve_folder(vanadium.platform.from_app_dir(folder))
 }
 
 /// Closes every window; `next_event` answers `.Quit` once they are gone.

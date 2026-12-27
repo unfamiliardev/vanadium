@@ -164,7 +164,7 @@ fn on_before_close(handler: u64, browser: u64) {
     } }
 }
 
-fn base(size: u64) -> CefBase needs { Callbacks } {
+pub fn base(size: u64) -> CefBase needs { Callbacks } {
     CefBase {
         size,
         add_ref: Callbacks.add_ref().raw(),
@@ -175,10 +175,11 @@ fn base(size: u64) -> CefBase needs { Callbacks } {
 }
 
 /// Fills the zeroed block at `state`, which holds at least `state_bytes()` bytes.
-pub fn write_state(state: u64) needs { std.Unsafe, Callbacks } {
+pub fn write_state(state: u64) needs { std.Unsafe, Callbacks, SchemeCallbacks } {
     let app = zero_CefApp()
     app.base = base(std.mem.size_of<CefApp>())
     app.get_browser_process_handler = Callbacks.get_browser_process_handler().raw()
+    app.on_register_custom_schemes = SchemeCallbacks.register_schemes().raw()
 
     let process_handler = zero_CefBrowserProcessHandler()
     process_handler.base = base(std.mem.size_of<CefBrowserProcessHandler>())
