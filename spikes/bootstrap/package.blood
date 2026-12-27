@@ -1,0 +1,4 @@
+Package {
+    name: "boot"
+    ffi: Ffi { symbols: ["GetCurrentProcessId", "RunConsoleMain", "blood_last_trap_code", "vanadium_inner"] }
+}

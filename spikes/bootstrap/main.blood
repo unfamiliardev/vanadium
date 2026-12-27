@@ -1,0 +1,28 @@
+namespace boot
+
+extern service Trap {
+    fn inner(n: u64) -> i32 = "vanadium_inner";
+    fn last_code() -> u32 = "blood_last_trap_code";
+}
+
+fn crash(n: u64) -> i32 {
+    assert n == 0u64
+    3i32
+}
+
+@export("vanadium_inner")
+pub fn inner(n: u64) -> i32 { crash(n) }
+
+@export("RunConsoleMain")
+pub fn run_console_main(argc: i32, argv: u64, sandbox_info: u64, version_info: u64) -> i32 {
+    provide { std.sys.Host } {
+        provide { Trap } {
+            let result = Trap.inner((argc - 1i32).to_u64())
+            let trap = Trap.last_code()
+            try {
+                std.sys.Stdio.write_out("inner=$result trap=$trap\n")?
+                if trap == 0u32 { result } else { 101i32 }
+            } catch { _ => 102i32 }
+        }
+    }
+}
