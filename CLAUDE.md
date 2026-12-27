@@ -98,5 +98,6 @@ repository. Versions and milestones are mapped in ROADMAP.md.
 - 1.0 Kein Zurück
 
 0.1 and 0.9 are a pair (Find You're Gone follows Find You're Here); 1.0 means no way back.
-On a release, change `src/version.blood`, `version` in `package.blood`, the heading and
+On a release, change `src/version.blood`, `version` in `package.blood`, `CODENAME` in `tools/gen_banner.py` (then run it to redraw `docs/banner.svg`; add any new letters to
+its small font), the version badge and
 "current" mark in README.md, and ROADMAP.md.
