@@ -57,8 +57,6 @@ pub extern service RenderCallbacks {
     fn on_renderer_message() -> std.ffi.CFn<fn(u64, u64, u64, i32, u64) -> i32>;
     @c_symbol("vanadium_v8_execute")
     fn execute() -> std.ffi.CFn<fn(u64, u64, u64, u64, u64, u64, u64) -> i32>;
-    @c_symbol("vanadium_spike_browser_message")
-    fn spike_browser_message() -> std.ffi.CFn<fn(u64, u64, u64, i32, u64) -> i32>;
 }
 
 @c_fn("vanadium_get_render_process_handler")
@@ -348,26 +346,4 @@ fn on_renderer_message(handler: u64, browser: u64, frame: u64, _source: i32, mes
         release_ref(browser)
         1i32
     } }
-}
-
-// SPIKE: the browser process prints what it got and echoes it back.
-@c_fn("vanadium_spike_browser_message")
-fn spike_browser_message(_client: u64, browser: u64, frame: u64, _source: i32, message: u64) -> i32 {
-    provide { std.sys.Host } { provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
-        let name = message_name(message)
-        let parts = message_strings(message, 4u64)
-        let vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
-        let url = string_from(vtable.get_url, frame)
-        try {
-            std.sys.Stdio.write_out("SPIKE $name url=$url id=${parts[1u64]} channel=${parts[2u64]} args=${parts[3u64]}\n")?
-        } catch { _ => {} }
-        if name == "vanadium:invoke" {
-            send_strings(frame, 1i32, "vanadium:reply",
-                [parts[0u64].clone(), parts[1u64].clone(), "1", parts[3u64].clone()])
-        }
-        release_ref(message)
-        release_ref(frame)
-        release_ref(browser)
-        1i32
-    } } }
 }

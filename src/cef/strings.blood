@@ -24,3 +24,32 @@ pub fn take_string(owned: u64) -> str needs { std.Unsafe, Cef } {
 pub fn string_from(method: u64, object: u64) -> str needs { std.Unsafe, Cef, CefCall } {
     take_string(CefCall.string_of(method, object))
 }
+
+/// A heap copy of `text`, to be read back with `read_utf8` and freed by the caller.
+pub fn heap_utf8(text: str) -> u64 needs { vanadium.platform.Win32 } {
+    let bytes: [u8] = text
+    let copy = vanadium.platform.alloc(bytes.len + 1u64)
+    vanadium.platform.copy_bytes(copy, bytes)
+    copy
+}
+
+pub fn read_utf8(address: u64, length: u64) -> str needs { std.Unsafe } {
+    let p = std.ffi.Ptr.from_raw<u8>(address)
+    let bytes: Vec<u8> = []
+    for i in 0u64..length { bytes.push(p.read_at(i)) }
+    std.text.from_utf8(bytes) ?? ""
+}
+
+/// Copies out and frees a `cef_string_userfree_t` of at most `max` units; a longer one is
+/// freed and answered with `.None`, without being copied.
+pub fn take_units(owned: u64, max: u64) -> Option<Vec<u16>> needs { std.Unsafe, Cef } {
+    if owned == 0u64 {
+        let empty: Vec<u16> = []
+        return .Some(empty)
+    }
+    let length = std.ffi.Ptr.from_raw<CefString>(owned).read().length
+    let result: Option<Vec<u16>> = .None
+    if length <= max { result = .Some(units_of(owned)) }
+    Cef.userfree_string(owned)
+    result
+}

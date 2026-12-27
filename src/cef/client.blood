@@ -6,7 +6,8 @@ namespace vanadium.cef
 
 pub const MAX_WINDOWS: u64 = 64u64
 
-/// Followed in memory by `MAX_WINDOWS` slots holding the open `cef_browser_t *`, or 0.
+/// Followed in memory by `MAX_WINDOWS` slots holding the open `cef_browser_t *`, or 0, and then
+/// as many holding what that window's pages may send: see `BRIDGE_NONE` and after.
 @repr(C)
 @derive(Copy)
 pub struct State {
@@ -20,9 +21,17 @@ pub struct State {
     v8_handler: CefV8Handler
     // Renderer processes only: one `Page` per browser, see renderer.blood.
     pages: u64
+    // Browser process only: queued messages and unanswered calls, see ipc.blood.
+    inbox: u64
 }
 
-pub fn state_bytes() -> u64 { std.mem.size_of<State>() + MAX_WINDOWS * 8u64 }
+pub fn state_bytes() -> u64 { std.mem.size_of<State>() + MAX_WINDOWS * 16u64 }
+
+/// No preload script: popups too.
+pub const BRIDGE_NONE: u64 = 0u64
+/// Only `app://` pages may send.
+pub const BRIDGE_APP: u64 = 1u64
+pub const BRIDGE_ANY: u64 = 2u64
 
 // Addresses inside the block. All members are 8-byte aligned, so there is no padding.
 pub fn app_ptr(state: u64) -> u64 { state }
@@ -30,6 +39,7 @@ fn process_handler_ptr(state: u64) -> u64 { state + std.mem.size_of<CefApp>() }
 pub fn client_ptr(state: u64) -> u64 {
     process_handler_ptr(state) + std.mem.size_of<CefBrowserProcessHandler>()
 }
+pub fn state_of_client(client: u64) -> u64 { client - client_ptr(0u64) }
 fn life_span_ptr(state: u64) -> u64 { client_ptr(state) + std.mem.size_of<CefClient>() }
 fn state_of_life_span(handler: u64) -> u64 {
     handler - std.mem.size_of<CefClient>() - std.mem.size_of<CefBrowserProcessHandler>()
@@ -48,6 +58,10 @@ pub fn state_of_render_handler(handler: u64) -> u64 {
 }
 pub fn state_of_v8_handler(handler: u64) -> u64 { handler - v8_handler_ptr(0u64) }
 fn slot_ptr(state: u64, index: u64) -> u64 { state + std.mem.size_of<State>() + index * 8u64 }
+fn bridge_ptr(state: u64, index: u64) -> u64 { slot_ptr(state, MAX_WINDOWS + index) }
+pub fn inbox(state: u64) -> u64 needs { std.Unsafe } {
+    load_u64(pages_ptr(state) + 8u64)
+}
 
 pub fn load_u64(address: u64) -> u64 needs { std.Unsafe } {
     std.ffi.Ptr.from_raw<u64>(address).read()
@@ -79,6 +93,23 @@ pub fn add_ref_to(object: u64) needs { std.Unsafe, CefCall } {
 pub fn browser_id(browser: u64) -> i32 needs { std.Unsafe, CefCall } {
     let vtable = std.ffi.Ptr.from_raw<CefBrowser>(browser).read()
     CefCall.get_identifier(vtable.get_identifier, browser)
+}
+
+/// The slot of the window with browser identifier `id`, if it is open.
+pub fn window_slot(state: u64, id: i32) -> Option<u64> needs { std.Unsafe, CefCall } {
+    for i in 0u64..MAX_WINDOWS {
+        let browser = browser_at(state, i)
+        if browser != 0u64 && browser_id(browser) == id { return .Some(i) }
+    }
+    .None
+}
+
+pub fn bridge_at(state: u64, index: u64) -> u64 needs { std.Unsafe } {
+    load_u64(bridge_ptr(state, index))
+}
+
+pub fn set_bridge(state: u64, id: i32, bridge: u64) needs { std.Unsafe, CefCall } {
+    if window_slot(state, id) is .Some(i) { store_u64(bridge_ptr(state, i), bridge) }
 }
 
 /// Asks the window to close, as if its close button had been pressed.
@@ -155,6 +186,7 @@ fn on_after_created(handler: u64, browser: u64) {
         let stored = false
         for i in 0u64..MAX_WINDOWS {
             if !stored && browser_at(state, i) == 0u64 {
+                store_u64(bridge_ptr(state, i), BRIDGE_NONE)
                 store_u64(slot_ptr(state, i), browser)
                 stored = true
             }
@@ -180,6 +212,7 @@ fn on_before_close(handler: u64, browser: u64) {
             }
         }
         store_u64(count_ptr(state), open_windows(state) - 1u64)
+        forget_window(inbox(state), id)
         release_ref(browser)
     } }
 }
@@ -196,7 +229,9 @@ pub fn base(size: u64) -> CefBase needs { Callbacks } {
 
 /// Fills the zeroed block at `state`, which holds at least `state_bytes()` bytes.
 pub fn write_state(state: u64)
-    needs { std.Unsafe, Callbacks, SchemeCallbacks, RenderCallbacks, vanadium.platform.Win32 }
+    needs {
+        std.Unsafe, Callbacks, SchemeCallbacks, RenderCallbacks, IpcCallbacks, vanadium.platform.Win32,
+    }
 {
     let app = zero_CefApp()
     app.base = base(std.mem.size_of<CefApp>())
@@ -217,7 +252,7 @@ pub fn write_state(state: u64)
     life_span.on_before_close = Callbacks.on_before_close().raw()
 
     app.get_render_process_handler = RenderCallbacks.get_render_process_handler().raw()
-    client.on_process_message_received = RenderCallbacks.spike_browser_message().raw()
+    client.on_process_message_received = IpcCallbacks.on_browser_message().raw()
 
     let render_handler = zero_CefRenderProcessHandler()
     render_handler.base = base(std.mem.size_of<CefRenderProcessHandler>())
@@ -233,6 +268,6 @@ pub fn write_state(state: u64)
 
     std.ffi.MutPtr.from_raw<State>(state).write(State {
         app, process_handler, client, life_span, context_ready: 0u64, open_windows: 0u64,
-        render_handler, v8_handler, pages: new_pages(),
+        render_handler, v8_handler, pages: new_pages(), inbox: new_inbox(),
     })
 }

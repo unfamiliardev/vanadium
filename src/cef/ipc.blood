@@ -1,0 +1,281 @@
+/// The browser process's end of `ipcRenderer`: the security boundary.
+///
+/// The renderer is assumed to be compromised. Who sent a message comes from the browser
+/// process's own `browser` and `frame`, never from the message; everything in the message is
+/// checked; and what waits for the program is bounded. A message that fails is counted and
+/// dropped. All of this runs on the main thread, inside `do_message_loop_work`.
+namespace vanadium.cef
+
+const PID_RENDERER: i32 = 1i32
+const VTYPE_STRING: i32 = 5i32
+
+pub const MAX_QUEUED: u64 = 1024u64
+/// The channel and argument bytes of all queued messages together.
+pub const MAX_QUEUED_BYTES: u64 = 8388608u64
+/// Calls of `invoke` the program has not answered yet.
+pub const MAX_PENDING: u64 = 256u64
+
+/// A message waiting for `next_event`. The strings are heap copies.
+@repr(C)
+@derive(Copy)
+struct Queued {
+    window: u64
+    /// Names the call to answer, or 0 for `send`.
+    call: u64
+    channel: u64
+    channel_len: u64
+    args: u64
+    args_len: u64
+    url: u64
+    url_len: u64
+}
+
+/// An `invoke` waiting for its answer.
+@repr(C)
+@derive(Copy)
+struct Pending {
+    /// The name the program knows it by; 0 marks a free entry.
+    call: u64
+    window: u64
+    /// The renderer's own names for it, returned as they came.
+    token: u64
+    number: u64
+}
+
+/// Followed in memory by `MAX_QUEUED` `Queued` entries, used as a ring, and `MAX_PENDING`
+/// `Pending` entries.
+@repr(C)
+@derive(Copy)
+struct Inbox {
+    head: u64
+    count: u64
+    bytes: u64
+    dropped: u64
+    last_call: u64
+}
+
+pub struct Received {
+    window: i32
+    call: u64
+    channel: str
+    args: str
+    url: str
+}
+
+pub fn new_inbox() -> u64 needs { vanadium.platform.Win32 } {
+    vanadium.platform.alloc(std.mem.size_of<Inbox>() + MAX_QUEUED * std.mem.size_of<Queued>()
+        + MAX_PENDING * std.mem.size_of<Pending>())
+}
+
+fn read_inbox(inbox: u64) -> Inbox needs { std.Unsafe } { std.ffi.Ptr.from_raw<Inbox>(inbox).read() }
+fn write_inbox(inbox: u64, value: Inbox) needs { std.Unsafe } {
+    std.ffi.MutPtr.from_raw<Inbox>(inbox).write(value)
+}
+fn queued_ptr(inbox: u64, index: u64) -> u64 {
+    inbox + std.mem.size_of<Inbox>() + index * std.mem.size_of<Queued>()
+}
+fn pending_ptr(inbox: u64, index: u64) -> u64 {
+    queued_ptr(inbox, MAX_QUEUED) + index * std.mem.size_of<Pending>()
+}
+
+/// How many messages have been refused since the start.
+pub fn dropped(inbox: u64) -> u64 needs { std.Unsafe } { read_inbox(inbox).dropped }
+
+fn count_drop(inbox: u64) needs { std.Unsafe } {
+    let box = read_inbox(inbox)
+    box.dropped = box.dropped + 1u64
+    write_inbox(inbox, box)
+}
+
+/// Takes the oldest queued message.
+pub fn pop_message(inbox: u64) -> Option<Received> needs { std.Unsafe, vanadium.platform.Win32 } {
+    let box = read_inbox(inbox)
+    if box.count == 0u64 { return .None }
+    let q = std.ffi.Ptr.from_raw<Queued>(queued_ptr(inbox, box.head)).read()
+    box.head = (box.head + 1u64) % MAX_QUEUED
+    box.count = box.count - 1u64
+    box.bytes = box.bytes - q.channel_len - q.args_len
+    write_inbox(inbox, box)
+    let message = Received {
+        window: q.window.to_i64().to_i32(),
+        call: q.call,
+        channel: read_utf8(q.channel, q.channel_len),
+        args: read_utf8(q.args, q.args_len),
+        url: read_utf8(q.url, q.url_len),
+    }
+    vanadium.platform.free(q.channel)
+    vanadium.platform.free(q.args)
+    vanadium.platform.free(q.url)
+    .Some(message)
+}
+
+/// A free entry for an unanswered call, or 0.
+fn free_pending(inbox: u64) -> u64 needs { std.Unsafe } {
+    for i in 0u64..MAX_PENDING {
+        if load_u64(pending_ptr(inbox, i)) == 0u64 { return pending_ptr(inbox, i) }
+    }
+    0u64
+}
+
+/// Queues a checked message. `false` if there is no room.
+fn push_message(inbox: u64, window: u64, channel: str, args: str, url: str, call: Option<Pending>) -> bool
+    needs { std.Unsafe, vanadium.platform.Win32 }
+{
+    let box = read_inbox(inbox)
+    let size = channel.len() + args.len()
+    if box.count >= MAX_QUEUED || box.bytes + size > MAX_QUEUED_BYTES { return false }
+    let number = 0u64
+    if call is .Some(pending) {
+        let entry = free_pending(inbox)
+        if entry == 0u64 { return false }
+        box.last_call = box.last_call + 1u64
+        number = box.last_call
+        let named = pending
+        named.call = number
+        std.ffi.MutPtr.from_raw<Pending>(entry).write(named)
+    }
+    std.ffi.MutPtr.from_raw<Queued>(queued_ptr(inbox, (box.head + box.count) % MAX_QUEUED)).write(Queued {
+        window,
+        call: number,
+        channel: heap_utf8(channel), channel_len: channel.len(),
+        args: heap_utf8(args), args_len: args.len(),
+        url: heap_utf8(url), url_len: url.len(),
+    })
+    box.count = box.count + 1u64
+    box.bytes = box.bytes + size
+    write_inbox(inbox, box)
+    true
+}
+
+/// Drops the unanswered calls of a window that has closed.
+pub fn forget_window(inbox: u64, id: i32) needs { std.Unsafe } {
+    for i in 0u64..MAX_PENDING {
+        let p = std.ffi.Ptr.from_raw<Pending>(pending_ptr(inbox, i)).read()
+        if p.call != 0u64 && p.window == id.to_i64().to_u64() { store_u64(pending_ptr(inbox, i), 0u64) }
+    }
+}
+
+fn send_reply(frame: u64, token: u64, number: u64, ok: bool, payload: str)
+    needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 }
+{
+    let flag = if ok { "1" } else { "0" }
+    send_strings(frame, PID_RENDERER, "vanadium:reply", ["${token}", "${number}", flag.clone(), payload.clone()])
+}
+
+/// Answers call `call`: `payload` is JSON if `ok`, else an error message. `false` if the call
+/// was already answered or its window is gone. A page that has since been left ignores it.
+pub fn answer(state: u64, call: u64, ok: bool, payload: str) -> bool
+    needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 }
+{
+    if call == 0u64 { return false }
+    let inbox_address = inbox(state)
+    for i in 0u64..MAX_PENDING {
+        let p = std.ffi.Ptr.from_raw<Pending>(pending_ptr(inbox_address, i)).read()
+        if p.call == call {
+            store_u64(pending_ptr(inbox_address, i), 0u64)
+            let .Some(slot) = window_slot(state, p.window.to_i64().to_i32()) else { return false }
+            let browser = browser_at(state, slot)
+            let vtable = std.ffi.Ptr.from_raw<CefBrowser>(browser).read()
+            let frame = CefCall.get_object(vtable.get_main_frame, browser)
+            if frame == 0u64 { return false }
+            send_reply(frame, p.token, p.number, ok, payload)
+            release_ref(frame)
+            return true
+        }
+    }
+    false
+}
+
+pub extern service IpcCallbacks {
+    @c_symbol("vanadium_on_browser_message")
+    fn on_browser_message() -> std.ffi.CFn<fn(u64, u64, u64, i32, u64) -> i32>;
+}
+
+/// The strings of a list of exactly four, none longer than allowed.
+fn four_strings(list: u64) -> Option<Vec<Vec<u16>>> needs { std.Unsafe, Cef, CefCall } {
+    let vtable = std.ffi.Ptr.from_raw<CefListValue>(list).read()
+    if CefCall.size(vtable.get_size, list) != 4u64 { return .None }
+    // token, number, channel, arguments
+    let limits: Vec<u64> = [19u64, 19u64, vanadium.message.MAX_CHANNEL_UNITS, vanadium.message.MAX_ARGS_UNITS]
+    let strings: Vec<Vec<u16>> = []
+    for i in 0u64..4u64 {
+        if CefCall.list_type(vtable.get_type, list, i) != VTYPE_STRING { return .None }
+        let .Some(units) = take_units(CefCall.list_string(vtable.get_string, list, i), limits[i]) else {
+            // Keep the numbers, so that an over-long call can still be refused by name.
+            if i < 2u64 { return .None }
+            let empty: Vec<u16> = []
+            strings.push(empty)
+            continue
+        }
+        strings.push(units)
+    }
+    .Some(strings)
+}
+
+/// Checks one message and queues it.
+fn receive(state: u64, browser: u64, frame: u64, source: i32, message: u64)
+    needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 }
+{
+    let inbox_address = inbox(state)
+    let name = message_name(message)
+    let invoke = name == "vanadium:invoke"
+    if source != PID_RENDERER || (!invoke && name != "vanadium:send") {
+        count_drop(inbox_address)
+        return
+    }
+
+    // Who sent it, as the browser process knows it.
+    let id = browser_id(browser)
+    let bridge = if window_slot(state, id) is .Some(slot) { bridge_at(state, slot) } else { BRIDGE_NONE }
+    let frame_vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
+    let is_main = CefCall.flag(frame_vtable.is_main, frame) != 0i32
+    let url = string_from(frame_vtable.get_url, frame)
+    let allowed = is_main && (bridge == BRIDGE_ANY || (bridge == BRIDGE_APP && url.starts_with("app://")))
+    if !allowed {
+        count_drop(inbox_address)
+        return
+    }
+
+    let message_vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
+    let list = CefCall.string_of(message_vtable.get_argument_list, message)
+    if list == 0u64 {
+        count_drop(inbox_address)
+        return
+    }
+    let strings = four_strings(list)
+    release_ref(list)
+    let .Some(parts) = strings else {
+        count_drop(inbox_address)
+        return
+    }
+    let token = vanadium.message.number(parts[0u64])
+    let number = vanadium.message.number(parts[1u64])
+    let channel = vanadium.message.channel(parts[2u64])
+    let args = vanadium.message.arguments(parts[3u64])
+
+    let .Some(token) = token else { count_drop(inbox_address); return }
+    let .Some(number) = number else { count_drop(inbox_address); return }
+    let queued = false
+    if channel is .Some(channel_name) {
+        if args is .Some(json) {
+            let call: Option<Pending> = .None
+            if invoke { call = .Some(Pending { call: 0u64, window: id.to_i64().to_u64(), token, number }) }
+            queued = push_message(inbox_address, id.to_i64().to_u64(), channel_name, json, url, call)
+        }
+    }
+    if !queued {
+        count_drop(inbox_address)
+        if invoke { send_reply(frame, token, number, false, "vanadium: the message was refused") }
+    }
+}
+
+@c_fn("vanadium_on_browser_message")
+fn on_browser_message(client: u64, browser: u64, frame: u64, source: i32, message: u64) -> i32 {
+    provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
+        receive(state_of_client(client), browser, frame, source, message)
+        release_ref(message)
+        release_ref(frame)
+        release_ref(browser)
+        1i32
+    } }
+}

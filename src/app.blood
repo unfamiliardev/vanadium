@@ -6,11 +6,10 @@ namespace vanadium
 
 pub bundle Runtime = {
     vanadium.cef.Cef, vanadium.cef.CefCall, vanadium.cef.Callbacks, vanadium.cef.SchemeCallbacks,
-    vanadium.cef.RenderCallbacks,
+    vanadium.cef.RenderCallbacks, vanadium.cef.IpcCallbacks,
     vanadium.platform.Win32,
 }
 
-@derive(Copy, Eq, Show)
 pub enum Event {
     /// CEF is up; windows can be created. Sent once, first.
     Ready,
@@ -18,6 +17,47 @@ pub enum Event {
     WindowAllClosed,
     /// Everything is shut down. Leave the loop.
     Quit,
+    /// `ipcRenderer.send`, as `ipcMain.on`.
+    Message(IpcMessage),
+    /// `ipcRenderer.invoke`, as `ipcMain.handle`: answer it with `reply` or `fail`.
+    Invoke(IpcMessage),
+}
+
+/// What a page sent. Treat `channel` and `args` as hostile: the preload script shares the
+/// page's JavaScript world, so any page given the bridge can send anything on any channel the
+/// preload uses, and more if the page tampers with it.
+pub struct IpcMessage {
+    window: BrowserWindow
+    channel: str
+    /// The arguments as a JSON array; `std.json` reads it.
+    args: str
+    /// The sender's address, from the browser process rather than from the page.
+    url: str
+    priv call: u64
+}
+
+/// Answers an `Invoke` with `json`, which the page's promise resolves to. `false` if `json`
+/// is not one JSON value (the promise is rejected), or if the call was already answered, was
+/// not an `invoke`, or its window is gone.
+pub fn IpcMessage.reply(message: IpcMessage, app: App, json: str) -> bool needs { Runtime, std.Unsafe } {
+    if app.done { return false }
+    if !vanadium.message.is_json(json) {
+        let _ = vanadium.cef.answer(app.state, message.call, false, "vanadium: the reply was not JSON")
+        return false
+    }
+    vanadium.cef.answer(app.state, message.call, true, json)
+}
+
+/// Rejects the promise of an `Invoke` with `error`.
+pub fn IpcMessage.fail(message: IpcMessage, app: App, error: str) -> bool needs { Runtime, std.Unsafe } {
+    if app.done { return false }
+    vanadium.cef.answer(app.state, message.call, false, error)
+}
+
+/// How many renderer messages have been refused since the start: malformed, too large, too
+/// many at once, or from a page without the bridge.
+pub fn App.dropped_messages(app: App) -> u64 needs { std.Unsafe } {
+    vanadium.cef.dropped(vanadium.cef.inbox(app.state))
 }
 
 @derive(Copy)
@@ -100,6 +140,20 @@ pub fn App.next_event(mut app: App) -> Event needs { Runtime, std.Unsafe } {
             app.had_window = false
             return .WindowAllClosed
         }
+        // Queued messages go out before Chromium runs again, so a burst is not cut short.
+        if !app.quitting {
+            if vanadium.cef.pop_message(vanadium.cef.inbox(app.state)) is .Some(received) {
+                let call = received.call
+                let message = IpcMessage {
+                    window: BrowserWindow { id: received.window },
+                    channel: received.channel.clone(),
+                    args: received.args.clone(),
+                    url: received.url.clone(),
+                    call,
+                }
+                return if call == 0u64 { .Message(message) } else { .Invoke(message) }
+            }
+        }
         vanadium.cef.Cef.do_message_loop_work()
         vanadium.platform.wait_for_work()
     }
@@ -150,6 +204,10 @@ pub fn BrowserWindow.new(mut app: App, options: WindowOptions) -> Option<Browser
     if browser == 0u64 { return .None }
     let id = vanadium.cef.browser_id(browser)
     vanadium.cef.release_ref(browser)
+    if !preload.is_empty() {
+        let bridge = if options.preload_remote { vanadium.cef.BRIDGE_ANY } else { vanadium.cef.BRIDGE_APP }
+        vanadium.cef.set_bridge(app.state, id, bridge)
+    }
     app.had_window = true
     .Some(BrowserWindow { id })
 }

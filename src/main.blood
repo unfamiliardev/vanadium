@@ -28,8 +28,18 @@ fn run(sandbox: u64) -> i32
     }
     while true {
         let event = app.next_event()
-        std.sys.Stdio.write_out("event: $event\n")?
         match event {
+            .Message(message) => {
+                std.sys.Stdio.write_out("send: ${message.channel} ${message.args} from ${message.url}\n")?
+            }
+            .Invoke(call) => {
+                std.sys.Stdio.write_out("invoke: ${call.channel} ${call.args}\n")?
+                if call.channel == "ping" {
+                    let _ = call.reply(app, "\"pong\"")
+                } else {
+                    let _ = call.fail(app, "no handler for this channel")
+                }
+            }
             .Ready => {
                 open(mut app, .{ width: 1280i32, height: 800i32, preload: "demo/preload.js" }, "https://camconnecting.cam/")?
                 if !app.serve_directory("demo") {
