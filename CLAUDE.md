@@ -36,6 +36,7 @@ blood test
 ## Blood gotchas (verified here)
 - **Compiler bug:** `std.ffi.CStr` as a `@repr(C)` struct field is 16 bytes (tagged enum), yet
   accepted. Use `u64` = `c"...".as_ptr()`. Repro: `spikes/bug-cstr-field`.
+  Already reported upstream: github.com/anomalyco/blood/issues/3068 (open).
 - Assert `std.mem.size_of` for every C struct.
 - `main` cannot list an `extern service` in `needs`; wrap the body in `provide { Svc } { .. }`.
 - `@c_fn` callbacks work on threads Blood did not create (tested with `CreateThread`).
