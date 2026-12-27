@@ -1,5 +1,5 @@
 # Written by tools/gen_cef.py; left out of GitHub's language stats and collapsed in diffs.
 src/cef/types.blood                    linguist-generated=true
-src/layout/layout.blood                linguist-generated=true
+tests/layout/layout.blood              linguist-generated=true
 src/platform/windows/cef_types.blood   linguist-generated=true
 tests/layout/layout.c                  linguist-generated=true

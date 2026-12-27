@@ -2,12 +2,13 @@ Package {
     name: "vanadium"
     version: "0.1.0"
     src: "src"
-    entry: "vanadium.demo.main"
     ffi: Ffi {
         symbols: [
             "@indirect",
             "cef_*",
             "vanadium_*",
+            "RunConsoleMain",
+            "blood_last_trap_code",
             "RtlMoveMemory",
             "GetModuleHandleW",
             "GetProcessHeap",

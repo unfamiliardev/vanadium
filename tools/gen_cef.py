@@ -159,7 +159,7 @@ for c, b, _, _ in STRUCTS:
 t += "\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    provide { Copy } {\n"
 t += "".join("        dump_%s()?\n" % b for _, b, _, _ in STRUCTS)
 t += "    }\n}\n"
-pathlib.Path("src/layout/layout.blood").write_text(t, encoding="utf-8", newline="\n")
+pathlib.Path("tests/layout/layout.blood").write_text(t, encoding="utf-8", newline="\n")
 
 # C dumper
 c_src = "/* " + HEAD[3:].strip() + " */\n#include <stddef.h>\n#include <stdio.h>\n"

@@ -27,12 +27,13 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1   # -> build\vanadium.e
 .\build\vanadium.exe
 bash tools/check-layout.sh                                 # CEF struct layout vs headers
 ```
+The build emits `build\vanadium.dll`; `vanadium.exe` is CEF's `bootstrapc.exe`, which loads it.
 Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.exe`.
 
 ## Layout
 - `src/app.blood` public API (`App`, `BrowserWindow`, events); `src/main.blood` demo (`vanadium.demo`);
   `src/cef/` bindings; `src/platform/windows/` everything OS-specific.
-- `tools/gen_cef.py` generates `types.blood`, `cef_types.blood`, `src/layout/`, `tests/layout/layout.c`.
+- `tools/gen_cef.py` generates `types.blood`, `cef_types.blood`, `tests/layout/`.
   Add a struct to its `STRUCTS` list, then run `check-layout.sh`. Never edit generated files.
 
 ## Decisions
@@ -61,7 +62,11 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - Call `cef_api_hash(15600, 0)` before any other CEF function, in every process.
 - Every object passed into a callback carries a reference: release it.
 - Window uses `CEF_RUNTIME_STYLE_ALLOY` (2) so there is no browser toolbar.
-- `no_sandbox = 1` until milestone 3.
+- Sandbox is on. It requires the DLL layout: the app exports `vanadium_main(sandbox)`,
+  `src/host_entry.blood` exports `RunConsoleMain`; `sandbox` goes to `execute_process` and
+  `initialize`. Verified: renderers run Untrusted in a job object.
+- A trap in a DLL export returns 0 silently; `host_entry` reads `blood_last_trap_code` and exits
+  101. A trap inside a CEF callback still just returns zero from that callback.
 - Profile and `cef.log`: `%LOCALAPPDATA%\Vanadium\<name given to App.start>`.
 - `ready` = `on_context_initialized`. `create_browser_sync` then `load_url` on the main frame works.
 - Open browsers are kept in the state block (max 64); release in `on_before_close`.

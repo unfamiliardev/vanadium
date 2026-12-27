@@ -39,28 +39,28 @@ pub struct BrowserWindow {
 }
 
 /// Runs this process as one of Chromium's helper processes if it was started as one, and
-/// returns its exit code; `main` must then return it at once. `.None` in the main process.
-pub fn run_helper_process() -> Option<u8> needs { Runtime } {
+/// returns its exit code; the app must then return it at once. `.None` in the main process.
+/// `sandbox` is the value `vanadium_main` was given.
+pub fn run_helper_process(sandbox: u64) -> Option<i32> needs { Runtime } {
     // Must be the first CEF call: it fixes the struct layouts CEF will expect.
     let _ = vanadium.cef.Cef.api_hash(vanadium.cef.API_VERSION, 0i32)
-    let code = vanadium.cef.Cef.execute_process(vanadium.platform.main_args(), 0u64, 0u64)
-    if code >= 0i32 { .Some(code.to_u8()) } else { .None }
+    let code = vanadium.cef.Cef.execute_process(vanadium.platform.main_args(), 0u64, sandbox)
+    if code >= 0i32 { .Some(code) } else { .None }
 }
 
 /// Starts CEF. `name` chooses the profile folder. `.None` if CEF refused to start.
-pub fn App.start(name: str) -> Option<App> needs { Runtime, std.Unsafe, std.sys.Env } {
+pub fn App.start(name: str, sandbox: u64) -> Option<App> needs { Runtime, std.Unsafe, std.sys.Env } {
     let state = vanadium.platform.alloc(vanadium.cef.state_bytes())
     vanadium.cef.write_state(state)
 
     let data = vanadium.platform.data_dir(name)
     let settings = vanadium.cef.zero_CefSettings()
     settings.size = std.mem.size_of<vanadium.cef.CefSettings>()
-    settings.no_sandbox = 1i32 // the sandbox is milestone 3
     settings.root_cache_path = vanadium.platform.cef_string(data)
     settings.log_file = vanadium.platform.cef_string("$data\\cef.log")
 
     let args = vanadium.platform.main_args()
-    if vanadium.cef.Cef.initialize(args, settings, vanadium.cef.app_ptr(state), 0u64) != 1i32 {
+    if vanadium.cef.Cef.initialize(args, settings, vanadium.cef.app_ptr(state), sandbox) != 1i32 {
         return .None
     }
     .Some(App { state, ready_sent: false, had_window: false, quitting: false, done: false })
