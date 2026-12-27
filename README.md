@@ -8,6 +8,9 @@ Desktop apps with a main process written in [Blood](https://github.com/anomalyco
 > [!CAUTION]
 > **The Chromium sandbox is off.** A malicious page could reach your machine. Do not load sites you don't trust.
 
+> [!NOTE]
+> **This project is vibecoded.** An AI (Claude) writes the code and the docs, and [unfamiliardev](https://github.com/unfamiliardev) tells it what to build. Read the code with that in mind.
+
 ![A Vanadium window showing camconnecting.cam](docs/screenshot.png)
 
 ## What works
@@ -73,3 +76,7 @@ To check the struct layouts, run `bash tools/check-layout.sh` in Git Bash.
 | 10 | macOS | Planned |
 
 Each milestone ends with a demo you can run. Details are in [ROADMAP.md](ROADMAP.md).
+
+## License
+
+[MIT](LICENSE). CEF, Chromium and Blood are not part of this repository and have their own licenses.
