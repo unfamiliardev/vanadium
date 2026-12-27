@@ -61,3 +61,6 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - `no_sandbox = 1` until milestone 3.
 - Profile and `cef.log`: `%LOCALAPPDATA%\Vanadium\milestone1`.
 - CEF 156 runs on build 17763 (verified: page loaded, clean exit).
+- Calling `cef_run_message_loop` again after quitting it crashes in libcef (0x80000003). To keep
+  control in Blood, poll `cef_do_message_loop_work` with a 10 ms `MsgWaitForMultipleObjectsEx`
+  (tested: two windows, clean exit, idle main process ~2% of one core).
