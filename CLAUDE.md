@@ -58,6 +58,8 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - **Compiler bug:** `std.ffi.CStr` as a `@repr(C)` struct field is 16 bytes (tagged enum), yet
   accepted. Use `u64` = `c"...".as_ptr()`. Repro: `spikes/bug-cstr-field`.
   Already reported upstream: github.com/anomalyco/blood/issues/3068 (open).
+  Same cause, issue #9960 (open, not reproduced here): `Ptr<CStr>` steps 16 bytes over a
+  `char **`. Never use `CStr` in structs, `[CStr]` or `Ptr<CStr>`; use raw pointers.
 - Assert `std.mem.size_of` for every C struct.
 - `main` cannot list an `extern service` in `needs`; wrap the body in `provide { Svc } { .. }`.
 - `@c_fn` callbacks work on threads Blood did not create (tested with `CreateThread`).
