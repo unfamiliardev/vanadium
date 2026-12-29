@@ -103,10 +103,25 @@ fn close_frees_calls() -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
     fit == 128u64
 }
 
+fn urls_count() -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
+    let url = repeat(repeat("a", 1024u64), 1024u64)
+    let inbox = new_inbox()
+    let fit = 0u64
+    for _ in 0u64..10u64 {
+        if push_send(inbox, 1u64, "c", "[]", url.clone()) { fit = fit + 1u64 }
+    }
+    let _ = drain(inbox)
+    // Taking the messages gives the bytes back.
+    let again = push_send(inbox, 1u64, "c", "[]", url)
+    let _ = drain(inbox)
+    fit == 7u64 && again
+}
+
 pub fn inbox_checks() -> Vec<InboxCheck> needs { std.Unsafe, vanadium.platform.Win32 } {
     [
         InboxCheck { name: "inbox: 1024 messages fit and the next does not", ok: count_limit() },
         InboxCheck { name: "inbox: 8 MiB fit and one byte more does not", ok: byte_limit() },
+        InboxCheck { name: "inbox: addresses count towards the 8 MiB", ok: urls_count() },
         InboxCheck { name: "inbox: the ring keeps the order", ok: ring_order() },
         InboxCheck { name: "inbox: the 257th unanswered call is refused", ok: pending_limit() },
         InboxCheck { name: "inbox: closing a window frees its pending calls", ok: close_frees_calls() },

@@ -11,6 +11,7 @@ struct Tally {
     repaired: u64 = 0u64
     mark: u64 = 0u64
     flood: u64 = 0u64
+    long_url: u64 = 0u64
     held: Vec<vanadium.IpcMessage>
     stale: Vec<vanadium.IpcMessage>
     ticks: u64 = 0u64
@@ -45,6 +46,7 @@ fn page_checks() -> Vec<str> {
         "flooding leaves the app answering",
         "unanswered calls are capped at 256",
         "the reply to the previous page is discarded",
+        "a call from an over-long address rejects",
     ]
 }
 
@@ -66,6 +68,8 @@ fn main_checks() -> Vec<str> {
         "inbox: the 257th unanswered call is refused",
         "inbox: closing a window frees its pending calls",
         "ipc: an over-long message name is not copied",
+        "inbox: addresses count towards the 8 MiB",
+        "a message from an over-long address is refused",
         "the test ran to the end",
     ]
 }
@@ -168,6 +172,8 @@ fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
         tally.repaired = tally.repaired + 1u64
     } else if m.channel == "raw-control" {
         tally.control = tally.control + 1u64
+    } else if m.channel == "long-url" {
+        tally.long_url = tally.long_url + 1u64
     } else if m.channel == "flood" {
         tally.flood = tally.flood + 1u64
     } else if m.channel == "evil" {
@@ -219,6 +225,14 @@ fn on_invoke(app: vanadium.App, mut tally: Tally, move m: vanadium.IpcMessage)
         check(mut tally, "17 crafted messages are refused", refused == 17u64)?
         check(mut tally, "2 arrive with the bad surrogate replaced", tally.repaired == 2u64)?
         check(mut tally, "the well-formed one arrives", tally.control == 1u64)?
+        let _ = m.reply(app, "true")
+    } else if m.channel == "long-url-begin" {
+        tally.mark = app.dropped_messages()
+        let _ = m.reply(app, "true")
+    } else if m.channel == "long-url-end" {
+        let refused = app.dropped_messages() - tally.mark
+        std.sys.Stdio.write_out("      long address: ${tally.long_url} arrived, $refused refused\n")?
+        check(mut tally, "a message from an over-long address is refused", tally.long_url == 0u64 && refused == 2u64)?
         let _ = m.reply(app, "true")
     } else if m.channel == "flood-begin" {
         tally.mark = app.dropped_messages()

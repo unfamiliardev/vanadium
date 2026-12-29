@@ -110,6 +110,19 @@ async function flood() {
   report('unanswered calls are capped at 256', answered === 256)
 }
 
+async function longAddress() {
+  await bridge.invoke('long-url-begin')
+  history.replaceState(null, '', 'index.html?' + 'x'.repeat(100000))
+  await pause(300)
+  bridge.send('long-url')
+  const refused = await rejects(bridge.invoke('echo', 1))
+  await pause(300)
+  history.replaceState(null, '', 'index.html')
+  await pause(300)
+  report('a call from an over-long address rejects', refused)
+  await bridge.invoke('long-url-end')
+}
+
 async function remoteAndNavigate() {
   bridge.send('open-remote')
   for (let i = 0; i < 30; i++) { bridge.send('tick'); await pause(100) }
@@ -130,6 +143,7 @@ async function main() {
   await hostileInput()
   await compromisedRenderer()
   await flood()
+  await longAddress()
   await remoteAndNavigate()
 }
 main().catch((error) => { report('the attack script itself failed: ' + error, false); bridge.send('done') })

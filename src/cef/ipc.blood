@@ -10,8 +10,10 @@ const PID_RENDERER: i32 = 1i32
 const VTYPE_STRING: i32 = 5i32
 
 pub const MAX_QUEUED: u64 = 1024u64
-/// The channel and argument bytes of all queued messages together.
+/// The channel, argument and address bytes of all queued messages together.
 pub const MAX_QUEUED_BYTES: u64 = 8388608u64
+/// The longest address a sender may have, in UTF-16 units. A page can lengthen its own.
+pub const MAX_URL_UNITS: u64 = 65536u64
 /// Calls of `invoke` the program has not answered yet.
 pub const MAX_PENDING: u64 = 256u64
 
@@ -94,7 +96,7 @@ pub fn pop_message(inbox: u64) -> Option<Received> needs { std.Unsafe, vanadium.
     let q = std.ffi.Ptr.from_raw<Queued>(queued_ptr(inbox, box.head)).read()
     box.head = (box.head + 1u64) % MAX_QUEUED
     box.count = box.count - 1u64
-    box.bytes = box.bytes - q.channel_len - q.args_len
+    box.bytes = box.bytes - q.channel_len - q.args_len - q.url_len
     write_inbox(inbox, box)
     let message = Received {
         window: q.window.to_i64().to_i32(),
@@ -122,7 +124,7 @@ fn push_message(inbox: u64, window: u64, channel: str, args: str, url: str, call
     needs { std.Unsafe, vanadium.platform.Win32 }
 {
     let box = read_inbox(inbox)
-    let size = channel.len() + args.len()
+    let size = channel.len() + args.len() + url.len()
     if box.count >= MAX_QUEUED || box.bytes + size > MAX_QUEUED_BYTES { return false }
     let number = 0u64
     if call is .Some(pending) {
@@ -229,8 +231,16 @@ fn receive(state: u64, browser: u64, frame: u64, source: i32, message: u64)
     let bridge = if window_slot(state, id) is .Some(slot) { bridge_at(state, slot) } else { BRIDGE_NONE }
     let frame_vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
     let is_main = CefCall.flag(frame_vtable.is_main, frame) != 0i32
-    let url = string_from(frame_vtable.get_url, frame)
-    let allowed = is_main && (bridge == BRIDGE_ANY || (bridge == BRIDGE_APP && url.starts_with("app://")))
+    // .None if too long to copy. Nothing is queued then, but an `invoke` is still answered.
+    let url: Option<str> = .None
+    if take_units(CefCall.string_of(frame_vtable.get_url, frame), MAX_URL_UNITS) is .Some(units) {
+        url = .Some(std.utf16.utf16_to_utf8_lossy(units))
+    }
+    let in_app = match url {
+        .Some(address) => address.starts_with("app://"),
+        .None => true,
+    }
+    let allowed = is_main && (bridge == BRIDGE_ANY || (bridge == BRIDGE_APP && in_app))
     if !allowed {
         count_drop(inbox_address)
         return
@@ -258,9 +268,11 @@ fn receive(state: u64, browser: u64, frame: u64, source: i32, message: u64)
     let queued = false
     if channel is .Some(channel_name) {
         if args is .Some(json) {
-            let call: Option<Pending> = .None
-            if invoke { call = .Some(Pending { call: 0u64, window: id.to_i64().to_u64(), token, number }) }
-            queued = push_message(inbox_address, id.to_i64().to_u64(), channel_name, json, url, call)
+            if url is .Some(address) {
+                let call: Option<Pending> = .None
+                if invoke { call = .Some(Pending { call: 0u64, window: id.to_i64().to_u64(), token, number }) }
+                queued = push_message(inbox_address, id.to_i64().to_u64(), channel_name, json, address, call)
+            }
         }
     }
     if !queued {
