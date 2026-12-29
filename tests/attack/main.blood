@@ -16,6 +16,7 @@ struct Tally {
     stale: Vec<vanadium.IpcMessage>
     ticks: u64 = 0u64
     finished: bool = false
+    huge_reply: bool = false
     /// The names of the checks that have run.
     seen: Vec<str>
 }
@@ -46,6 +47,8 @@ fn page_checks() -> Vec<str> {
         "flooding leaves the app answering",
         "unanswered calls are capped at 256",
         "the reply to the previous page is discarded",
+        "a reply larger than a request arrives",
+        "an over-long reply or error rejects",
         "a call from an over-long address rejects",
     ]
 }
@@ -71,6 +74,7 @@ fn main_checks() -> Vec<str> {
         "inbox: addresses count towards the 8 MiB",
         "a message from an over-long address is refused",
         "inbox: closing a window drops its queued messages",
+        "reply and fail refuse more than 16 MiB",
         "the test ran to the end",
     ]
 }
@@ -159,6 +163,14 @@ fn report(mut tally: Tally, args: str) needs { std.sys.Stdio } fails { std.sys.I
     check(mut tally, "unexpected report: $args", false)?
 }
 
+fn megabytes(count: u64) -> str {
+    let piece: str = ""
+    for _ in 0u64..1024u64 { piece.push("a") }
+    let out: str = ""
+    for _ in 0u64..count * 1024u64 { out.push(piece.clone()) }
+    out
+}
+
 fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
     needs { std.sys.Stdio, std.sys.Fs, std.Unsafe, vanadium.Runtime }
     fails { std.sys.IoError }
@@ -214,6 +226,13 @@ fn on_invoke(app: vanadium.App, mut tally: Tally, move m: vanadium.IpcMessage)
         check(mut tally, "a crafted call got through: ${m.args}", false)?
     } else if m.channel == "bad-reply" {
         check(mut tally, "reply refuses what is not JSON", !m.reply(app, "[1,"))?
+    } else if m.channel == "large-reply" {
+        let _ = m.reply(app, "\"${megabytes(2u64)}\"")
+    } else if m.channel == "huge-reply" {
+        tally.huge_reply = !m.reply(app, "\"${megabytes(17u64)}\"")
+    } else if m.channel == "huge-error" {
+        let refused = !m.fail(app, megabytes(17u64))
+        check(mut tally, "reply and fail refuse more than 16 MiB", tally.huge_reply && refused)?
     } else if m.channel == "reply-twice" {
         check(mut tally, "the first reply is sent", m.reply(app, "\"first\""))?
         check(mut tally, "the second is not", !m.reply(app, "\"second\""))?

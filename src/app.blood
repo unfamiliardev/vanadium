@@ -40,20 +40,26 @@ pub struct IpcMessage {
 }
 
 /// Answers an `Invoke` with `json`, which the page's promise resolves to. `false` if `json`
-/// is not one JSON value (the promise is rejected), or if the call was already answered, was
+/// is not one JSON value or is over 16 MiB (the promise is rejected), or if the call was already answered, was
 /// not an `invoke`, or its window is gone.
 pub fn IpcMessage.reply(message: IpcMessage, app: App, json: str) -> bool needs { Runtime, std.Unsafe } {
     if app.done { return false }
-    if !vanadium.message.is_json(json) {
-        let _ = vanadium.cef.answer(app.state, message.call, false, "vanadium: the reply was not JSON")
+    if !vanadium.message.reply(json) {
+        let _ = vanadium.cef.answer(app.state, message.call, false,
+            "vanadium: the reply was not JSON, or was too long")
         return false
     }
     vanadium.cef.answer(app.state, message.call, true, json)
 }
 
-/// Rejects the promise of an `Invoke` with `error`.
+/// Rejects the promise of an `Invoke` with `error`. `false`, with another message in its
+/// place, if `error` is over 16 MiB.
 pub fn IpcMessage.fail(message: IpcMessage, app: App, error: str) -> bool needs { Runtime, std.Unsafe } {
     if app.done { return false }
+    if error.len() > vanadium.message.MAX_REPLY_BYTES {
+        let _ = vanadium.cef.answer(app.state, message.call, false, "vanadium: the error message was too long")
+        return false
+    }
     vanadium.cef.answer(app.state, message.call, false, error)
 }
 

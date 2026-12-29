@@ -84,6 +84,11 @@ async function hostileInput() {
   report('deep nesting rejects', await rejects(bridge.invoke('echo', deep)))
   report('an unknown channel rejects', await rejects(bridge.invoke('no-such-channel')))
   report('a reply that is not JSON rejects', await rejects(bridge.invoke('bad-reply')))
+  report('a reply larger than a request arrives', (await bridge.invoke('large-reply')).length === 2 * 1024 * 1024)
+  const short = (promise) => promise.then(() => false, (error) => error.message.length < 100)
+  const huge = [await short(bridge.invoke('huge-reply')), await short(bridge.invoke('huge-error'))]
+  report('an over-long reply or error rejects',
+    huge[0] && huge[1])
   report('a second reply is ignored', (await bridge.invoke('reply-twice')) === 'first')
   report('markup and quotes come back unchanged',
     (await bridge.invoke('echo', '"]}\u0000\u2028</script>'))[0] === '"]}\u0000\u2028</script>')

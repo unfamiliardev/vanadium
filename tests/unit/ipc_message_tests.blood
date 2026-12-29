@@ -135,3 +135,19 @@ test "random input never traps, and what passes parses elsewhere too" {
     }
     assert accepted > 100u64
 }
+
+test "a reply is JSON of at most 16 MiB" {
+    let piece: str = ""
+    for _ in 0u64..1024u64 { piece.push("a") }
+    let text: str = "\""
+    for _ in 0u64..16383u64 { text.push(piece.clone()) }
+    for _ in 0u64..1022u64 { text.push("a") }
+    text.push("\"")
+    assert text.len() == vanadium.message.MAX_REPLY_BYTES
+    assert vanadium.message.reply(text.clone())
+    // One byte more, still valid JSON.
+    text.push(" ")
+    assert vanadium.message.is_json(text.clone())
+    assert !vanadium.message.reply(text)
+    assert !vanadium.message.reply("[1,")
+}
