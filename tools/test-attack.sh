@@ -42,18 +42,25 @@ echo "exit code: $status"
 
 # The suite must also fail when checks do not run: try it on weakened copies of the page.
 cp "$out/page/attack.js" "$out/attack.js.full"
-expect_failure() {
-  if output=$(run 2>&1) || ! grep -q '^FAIL  missing:' <<<"$output"; then
-    echo "FAIL  the suite did not report missing checks when $1"
+expect_failure() { # what was done to the page, and the line the suite must print
+  if output=$(run 2>&1) || ! grep -q "^FAIL  $2" <<<"$output"; then
+    echo "FAIL  the suite did not report \"$2\" when $1"
     status=1
   else
     echo "ok    the suite fails when $1: $(grep -c '^FAIL' <<<"$output") failure(s)"
   fi
 }
 echo "window.api.send('done')" > "$out/page/attack.js"
-expect_failure "the page only says it is done"
+expect_failure "the page only says it is done" "missing:"
 grep -v "report('an iframe gets no bridge'" "$out/attack.js.full" > "$out/page/attack.js"
-expect_failure "one check is removed"
+expect_failure "one check is removed" "missing:"
+{ echo "window.api.send('report','bogus',true)"; cat "$out/attack.js.full"; } > "$out/page/attack.js"
+expect_failure "an unknown check is reported" "unexpected report:"
+{ echo "window.api.send('report','a cycle rejects',true)"; cat "$out/attack.js.full"; } > "$out/page/attack.js"
+expect_failure "a check is reported twice" "reported twice:"
+sed "s#report('an iframe gets no bridge'.*#bridge.send('report', 'an iframe gets no bridge', false, true)#" \
+  "$out/attack.js.full" > "$out/page/attack.js"
+expect_failure "a failing result ends in ,true]" "unexpected report:"
 cp "$out/attack.js.full" "$out/page/attack.js"
 
 exit "$status"

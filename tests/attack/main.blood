@@ -76,6 +76,11 @@ pub fn main(sandbox: u64) -> i32 {
 }
 
 fn check(mut tally: Tally, name: str, ok: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if contains(tally.seen, name.clone()) {
+        tally.failed = tally.failed + 1u64
+        std.sys.Stdio.write_out("FAIL  reported twice: $name\n")?
+        return
+    }
     tally.seen.push(name.clone())
     if ok {
         tally.passed = tally.passed + 1u64
@@ -129,13 +134,14 @@ fn contains(names: Vec<str>, name: str) -> bool {
     false
 }
 
-/// The name a report `["name",result]` is about, or all of it if the name is not known.
-fn reported(args: str) -> str {
+/// A report is `["name",true]` or `["name",false]`, exactly, for a name in `page_checks`.
+fn report(mut tally: Tally, args: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
     let known = page_checks()
     for i in 0u64..known.len() {
-        if args.starts_with("[\"${known[i]}\",") { return known[i].clone() }
+        if args == "[\"${known[i]}\",true]" { return check(mut tally, known[i].clone(), true)? }
+        if args == "[\"${known[i]}\",false]" { return check(mut tally, known[i].clone(), false)? }
     }
-    args.clone()
+    check(mut tally, "unexpected report: $args", false)?
 }
 
 fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
@@ -146,8 +152,7 @@ fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
         check(mut tally, "a message from ${m.url} got through", false)?
     }
     if m.channel == "report" {
-        let ok = m.args.ends_with(",true]")
-        check(mut tally, reported(m.args.clone()), ok)?
+        report(mut tally, m.args.clone())?
     } else if m.channel == "\u{FFFD}" || m.args == "[\"\u{FFFD}\"]" {
         // Chromium itself replaces an unpaired surrogate on the way between processes.
         tally.repaired = tally.repaired + 1u64
