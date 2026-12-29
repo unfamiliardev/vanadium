@@ -334,9 +334,17 @@ pub fn message_strings(message: u64, count: u64) -> Vec<str> needs { std.Unsafe,
     values
 }
 
+/// The longest name a message of ours has: `vanadium:invoke`.
+const MAX_NAME_UNITS: u64 = 15u64
+
+/// The message's name, or "" if it is longer than any of ours, in which case it is not copied:
+/// a renderer chooses the name, and it is read before anything else is checked.
 pub fn message_name(message: u64) -> str needs { std.Unsafe, Cef, CefCall } {
     let vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
-    string_from(vtable.get_name, message)
+    let .Some(units) = take_units(CefCall.string_of(vtable.get_name, message), MAX_NAME_UNITS) else {
+        return ""
+    }
+    std.utf16.utf16_to_utf8_lossy(units)
 }
 
 /// A reply: `[token, id, "1" or "0", payload]`.

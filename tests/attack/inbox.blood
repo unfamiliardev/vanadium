@@ -112,3 +112,18 @@ pub fn inbox_checks() -> Vec<InboxCheck> needs { std.Unsafe, vanadium.platform.W
         InboxCheck { name: "inbox: closing a window frees its pending calls", ok: close_frees_calls() },
     ]
 }
+
+/// What `receive` gets for the name of a message, the first thing it reads from one. Needs CEF
+/// to be running.
+pub fn name_check() -> InboxCheck needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 } {
+    let ok = true
+    for name in [repeat("a", 1000000u64), "vanadium:invoke"] {
+        let text = vanadium.platform.cef_string(name.clone())
+        let message = Cef.process_message_create(text)
+        vanadium.platform.free(text.str)
+        let read = message_name(message)
+        release_ref(message)
+        if name.len() > 15u64 { ok = read.len() <= 15u64 && ok } else { ok = read == name && ok }
+    }
+    InboxCheck { name: "ipc: an over-long message name is not copied", ok }
+}

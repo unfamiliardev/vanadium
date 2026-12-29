@@ -65,6 +65,7 @@ fn main_checks() -> Vec<str> {
         "inbox: the ring keeps the order",
         "inbox: the 257th unanswered call is refused",
         "inbox: closing a window frees its pending calls",
+        "ipc: an over-long message name is not copied",
         "the test ran to the end",
     ]
 }
@@ -108,6 +109,8 @@ fn run(sandbox: u64) -> i32
     while true {
         match app.next_event() {
             .Ready => {
+                let name = vanadium.cef.name_check()
+                check(mut tally, name.name.clone(), name.ok)?
                 let _ = app.serve_directory("page")
                 let options = vanadium.WindowOptions { preload: "page/preload.js" }
                 if vanadium.BrowserWindow.new(mut app, options) is .Some(window) {
