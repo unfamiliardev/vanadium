@@ -13,7 +13,7 @@ mkdir -p "$pkg/lib" "$out"
 cp -r src "$pkg/src"
 rm "$pkg/src/main.blood"
 cp tests/attack/main.blood "$pkg/src/main.blood"
-cp tests/attack/raw.blood "$pkg/src/cef/raw.blood"
+cp tests/attack/raw.blood tests/attack/inbox.blood "$pkg/src/cef/"
 cp "$cef/Release/libcef.lib" "$pkg/lib/"
 sed "s#$cef/Release#lib#; s#\"cef_\*\",#\"cef_*\",#" package.blood > "$pkg/package.blood"
 # Give every frame the raw sender as soon as it has a context.

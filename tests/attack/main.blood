@@ -60,6 +60,11 @@ fn main_checks() -> Vec<str> {
         "of 5000 sends, each arrived or was refused",
         "a data: page is refused and has no bridge",
         "the call of the page that was left is still known",
+        "inbox: 1024 messages fit and the next does not",
+        "inbox: 8 MiB fit and one byte more does not",
+        "inbox: the ring keeps the order",
+        "inbox: the 257th unanswered call is refused",
+        "inbox: closing a window frees its pending calls",
         "the test ran to the end",
     ]
 }
@@ -98,6 +103,8 @@ fn run(sandbox: u64) -> i32
     if vanadium.run_helper_process(sandbox) is .Some(code) { return code }
     let .Some(app) = vanadium.App.start("attack", sandbox) else { return 1i32 }
     let tally = Tally { held: [], stale: [], seen: [] }
+    let inbox = vanadium.cef.inbox_checks()
+    for i in 0u64..inbox.len() { check(mut tally, inbox[i].name.clone(), inbox[i].ok)? }
     while true {
         match app.next_event() {
             .Ready => {

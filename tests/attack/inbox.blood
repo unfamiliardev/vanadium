@@ -1,0 +1,114 @@
+/// TEST BUILD ONLY. Drives the browser process's inbox directly, without a page: its limits,
+/// its ring and what closing a window does. `tools/test-attack.sh` adds this file to a copy of
+/// the sources; the app never contains it.
+namespace vanadium.cef
+
+pub struct InboxCheck {
+    name: str
+    ok: bool
+}
+
+fn push_send(inbox: u64, window: u64, channel: str, args: str, url: str) -> bool
+    needs { std.Unsafe, vanadium.platform.Win32 }
+{
+    let call: Option<Pending> = .None
+    push_message(inbox, window, channel, args, url, call)
+}
+
+fn push_call(inbox: u64, window: u64, channel: str) -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
+    push_message(inbox, window, channel, "[]", "",
+        .Some(Pending { call: 0u64, window, token: 1u64, number: 1u64 }))
+}
+
+/// Takes everything queued and returns the channels, in order.
+fn drain(inbox: u64) -> Vec<str> needs { std.Unsafe, vanadium.platform.Win32 } {
+    let channels: Vec<str> = []
+    while true {
+        let .Some(received) = pop_message(inbox) else { break }
+        channels.push(received.channel.clone())
+    }
+    channels
+}
+
+fn count_limit() -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
+    let inbox = new_inbox()
+    let all = true
+    for _ in 0u64..1024u64 { all = push_send(inbox, 1u64, "c", "[]", "") && all }
+    let over = push_send(inbox, 1u64, "c", "[]", "")
+    all && !over && drain(inbox).len() == 1024u64
+}
+
+fn byte_limit() -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
+    let kib = repeat("a", 1024u64)
+    let rest = repeat("a", 1023u64)
+    let args = repeat(kib.clone(), 8191u64) // 8 MiB less 1 KiB
+    args.push(rest) // 8 MiB less the channel's one byte
+    let inbox = new_inbox()
+    let exact = push_send(inbox, 1u64, "c", args.clone(), "")
+    let more = push_send(inbox, 1u64, "c", "", "")
+    let _ = drain(inbox)
+    // One byte over, on an empty queue.
+    args.push("a")
+    let over = push_send(inbox, 1u64, "c", args, "")
+    // Taking a message gives its bytes back.
+    let again = push_send(inbox, 1u64, "c", "[]", "")
+    let _ = drain(inbox)
+    exact && !more && !over && again
+}
+
+fn ring_order() -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
+    let inbox = new_inbox()
+    let ok = true
+    let sent = 0u64
+    let taken = 0u64
+    // 3000 through a ring of 1024, never more than 900 waiting.
+    for _ in 0u64..10u64 {
+        for _ in 0u64..300u64 {
+            ok = push_send(inbox, 1u64, "${sent}", "[]", "") && ok
+            sent = sent + 1u64
+        }
+        let keep = if sent < 3000u64 { 600u64 } else { 0u64 }
+        while sent - taken > keep {
+            let .Some(received) = pop_message(inbox) else { return false }
+            ok = received.channel == "${taken}" && ok
+            taken = taken + 1u64
+        }
+    }
+    ok && taken == 3000u64
+}
+
+fn pending_limit() -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
+    let inbox = new_inbox()
+    let all = true
+    for _ in 0u64..256u64 { all = push_call(inbox, 1u64, "c") && all }
+    let over = push_call(inbox, 1u64, "c")
+    // The refused call left nothing behind.
+    all && !over && drain(inbox).len() == 256u64
+}
+
+fn close_frees_calls() -> bool needs { std.Unsafe, vanadium.platform.Win32 } {
+    let inbox = new_inbox()
+    for _ in 0u64..128u64 {
+        let _ = push_call(inbox, 1u64, "c")
+        let _ = push_call(inbox, 2u64, "c")
+    }
+    let _ = drain(inbox)
+    forget_window(inbox, 1i32)
+    // Window 1's 128 entries are free again, window 2's are not.
+    let fit = 0u64
+    for _ in 0u64..200u64 {
+        if push_call(inbox, 3u64, "c") { fit = fit + 1u64 }
+    }
+    let _ = drain(inbox)
+    fit == 128u64
+}
+
+pub fn inbox_checks() -> Vec<InboxCheck> needs { std.Unsafe, vanadium.platform.Win32 } {
+    [
+        InboxCheck { name: "inbox: 1024 messages fit and the next does not", ok: count_limit() },
+        InboxCheck { name: "inbox: 8 MiB fit and one byte more does not", ok: byte_limit() },
+        InboxCheck { name: "inbox: the ring keeps the order", ok: ring_order() },
+        InboxCheck { name: "inbox: the 257th unanswered call is refused", ok: pending_limit() },
+        InboxCheck { name: "inbox: closing a window frees its pending calls", ok: close_frees_calls() },
+    ]
+}
