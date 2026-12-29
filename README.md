@@ -92,7 +92,8 @@ contextBridge.exposeInMainWorld('vanadium', {
 - The host in `app://` is **not** a security boundary: every host serves the same folder, and a page on any of them gets the bridge.
 - Only `app://` pages get the bridge, unless a window sets `preload_remote`. Frames and popups never get it.
 - The main process assumes the renderer is compromised. The sender's address comes from the browser process, never from the message.
-- A channel is at most 200 UTF-16 units, the arguments at most 1,048,576, nested at most 64 deep.
+- A channel is at most 200 UTF-16 units, the arguments at most 1,048,576, nested at most 64 deep. A sender's address is at most 65,536; a reply or error at most 16 MiB.
+- The waiting messages hold at most 8 MiB together, and closing a window discards those it sent.
 - At most 1024 messages wait for your program and 256 calls wait for a reply. Anything over is refused and counted in `app.dropped_messages()`, so a fast burst of `send` can lose messages. Electron would not.
 - Every `Invoke` needs a `reply` or a `fail`, or its place stays taken until the window closes.
 - Values cross as JSON, so what JSON cannot carry (functions, `BigInt`, cycles) is rejected or lost.
