@@ -3,7 +3,7 @@
 /// to a copy of the sources; the app never contains it.
 namespace vanadium.cef
 
-extern service Raw {
+pub extern service Raw {
     fn current_context() -> u64 = "cef_v8_context_get_current_context";
     @indirect fn list_set_int(fp: u64, list: u64, index: u64, value: i32) -> i32;
     @indirect fn list_set_null(fp: u64, list: u64, index: u64) -> i32;
@@ -55,6 +55,12 @@ fn repeat(piece: str, times: u64) -> str {
 fn send_raw(frame: u64, name: str, values: Vec<Value>)
     needs { std.Unsafe, Cef, CefCall, Raw, vanadium.platform.Win32 }
 {
+    send_raw_to(frame, PID_BROWSER, name, values)
+}
+
+fn send_raw_to(frame: u64, target: i32, name: str, values: Vec<Value>)
+    needs { std.Unsafe, Cef, CefCall, Raw, vanadium.platform.Win32 }
+{
     let text = vanadium.platform.cef_string(name)
     let message = Cef.process_message_create(text)
     vanadium.platform.free(text.str)
@@ -83,7 +89,7 @@ fn send_raw(frame: u64, name: str, values: Vec<Value>)
     }
     release_ref(list)
     let frame_vtable = std.ffi.Ptr.from_raw<CefFrame>(frame).read()
-    CefCall.send_message(frame_vtable.send_process_message, frame, PID_BROWSER, message)
+    CefCall.send_message(frame_vtable.send_process_message, frame, target, message)
 }
 
 /// The usual four entries: token, number, channel, arguments.
@@ -164,4 +170,44 @@ fn raw_execute(_handler: u64, _name: u64, object: u64, count: u64, arguments: u6
         if object != 0u64 { release_ref(object) }
         1i32
     } }
+}
+
+/// Sends the page behind unanswered call `call` a malformed reply to it, as no honest browser
+/// process would. The call stays unanswered.
+pub fn forge_reply(state: u64, call: u64, case: u64)
+    needs { std.Unsafe, Cef, CefCall, Raw, vanadium.platform.Win32 }
+{
+    let inbox_address = inbox(state)
+    for i in 0u64..MAX_PENDING {
+        let p = std.ffi.Ptr.from_raw<Pending>(pending_ptr(inbox_address, i)).read()
+        if p.call != call { continue }
+        let .Some(slot) = window_slot(state, p.window.to_i64().to_i32()) else { return }
+        let browser = browser_at(state, slot)
+        let vtable = std.ffi.Ptr.from_raw<CefBrowser>(browser).read()
+        let frame = CefCall.get_object(vtable.get_main_frame, browser)
+        if frame == 0u64 { return }
+        forged(frame, "${p.token}", "${p.number}", case)
+        release_ref(frame)
+    }
+}
+
+fn forged(frame: u64, token: str, number: str, case: u64)
+    needs { std.Unsafe, Cef, CefCall, Raw, vanadium.platform.Win32 }
+{
+    let t = Value.Text(token.clone())
+    let n = Value.Text(number.clone())
+    let yes = Value.Text("1")
+    let payload = Value.Text("\"forged\"")
+    let values: Vec<Value> = [t, n]
+    if case == 1u64 { values.push(yes); values.push(payload); values.push(Value.Text("extra")) }
+    else if case == 2u64 { values.push(yes) }
+    else if case == 3u64 { values.push(Value.Text("2")); values.push(payload) }
+    else if case == 4u64 { values.push(Value.Int); values.push(payload) }
+    else if case == 5u64 { values.push(yes); values.push(Value.Int) }
+    else {
+        let big = repeat(repeat("a", 1024u64), 17u64 * 1024u64)
+        values.push(yes)
+        values.push(Value.Text("\"$big\""))
+    }
+    send_raw_to(frame, PID_RENDERER, "vanadium:reply", values)
 }

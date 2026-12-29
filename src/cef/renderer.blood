@@ -321,19 +321,6 @@ fn execute(handler: u64, name: u64, object: u64, count: u64, arguments: u64, _re
     } }
 }
 
-/// The strings of a message's argument list.
-pub fn message_strings(message: u64, count: u64) -> Vec<str> needs { std.Unsafe, Cef, CefCall } {
-    let message_vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
-    let list = CefCall.string_of(message_vtable.get_argument_list, message)
-    let list_vtable = std.ffi.Ptr.from_raw<CefListValue>(list).read()
-    let values: Vec<str> = []
-    for i in 0u64..count {
-        values.push(take_string(CefCall.list_string(list_vtable.get_string, list, i)))
-    }
-    release_ref(list)
-    values
-}
-
 /// The longest name a message of ours has: `vanadium:invoke`.
 const MAX_NAME_UNITS: u64 = 15u64
 
@@ -347,26 +334,36 @@ pub fn message_name(message: u64) -> str needs { std.Unsafe, Cef, CefCall } {
     std.utf16.utf16_to_utf8_lossy(units)
 }
 
-/// A reply: `[token, id, "1" or "0", payload]`.
+/// The strings of a reply's argument list: exactly four, each within its limit.
+fn reply_strings(message: u64) -> Option<Vec<str>> needs { std.Unsafe, Cef, CefCall } {
+    let message_vtable = std.ffi.Ptr.from_raw<CefProcessMessage>(message).read()
+    let list = CefCall.string_of(message_vtable.get_argument_list, message)
+    if list == 0u64 { return .None }
+    let vtable = std.ffi.Ptr.from_raw<CefListValue>(list).read()
+    // token, number, flag, payload. A UTF-16 unit is at least one byte of UTF-8.
+    let limits: Vec<u64> = [19u64, 19u64, 1u64, vanadium.message.MAX_REPLY_BYTES]
+    let values: Vec<str> = []
+    let ok = CefCall.size(vtable.get_size, list) == 4u64
+    for i in 0u64..4u64 {
+        if ok && CefCall.list_type(vtable.get_type, list, i) == VTYPE_STRING {
+            if take_units(CefCall.list_string(vtable.get_string, list, i), limits[i]) is .Some(units) {
+                values.push(std.utf16.utf16_to_utf8_lossy(units))
+            }
+        }
+    }
+    release_ref(list)
+    if values.len() == 4u64 { .Some(values) } else { .None }
+}
+
+/// A reply: `[token, id, "1" or "0", payload]`, from the browser process. Anything else is
+/// ignored, and the call stays unanswered.
 @c_fn("vanadium_on_renderer_message")
-fn on_renderer_message(handler: u64, browser: u64, frame: u64, _source: i32, message: u64) -> i32 {
+fn on_renderer_message(handler: u64, browser: u64, frame: u64, source: i32, message: u64) -> i32 {
     provide { std.Unsafe } { provide { Cef, CefCall, vanadium.platform.Win32 } {
         let slot = find_page(state_of_render_handler(handler), browser_id(browser).to_u64())
-        if slot != 0u64 && message_name(message) == "vanadium:reply" {
-            let parts = message_strings(message, 4u64)
-            let page = std.ffi.Ptr.from_raw<Page>(slot).read()
-            if page.deliver != 0u64 && "${page.token}" == parts[0u64] {
-                let arguments = vanadium.platform.alloc(24u64)
-                for i in 0u64..3u64 {
-                    let text = vanadium.platform.cef_string(parts[i + 1u64])
-                    store_u64(arguments + i * 8u64, Cef.v8_string(text))
-                    vanadium.platform.free(text.str)
-                }
-                let vtable = std.ffi.Ptr.from_raw<CefV8Value>(page.deliver).read()
-                add_ref_to(page.context)
-                let result = CefCall.call_function(vtable.execute_function_with_context, page.deliver, page.context, 0u64, 3u64, arguments)
-                if result != 0u64 { release_ref(result) }
-                vanadium.platform.free(arguments)
+        if slot != 0u64 && source == PID_BROWSER && message_name(message) == "vanadium:reply" {
+            if reply_strings(message) is .Some(parts) {
+                deliver_reply(slot, parts)
             }
         }
         release_ref(message)
@@ -374,4 +371,23 @@ fn on_renderer_message(handler: u64, browser: u64, frame: u64, _source: i32, mes
         release_ref(browser)
         1i32
     } }
+}
+
+/// Hands a reply to the page's current context, if it is the one that asked.
+fn deliver_reply(slot: u64, parts: Vec<str>) needs { std.Unsafe, Cef, CefCall, vanadium.platform.Win32 } {
+    let page = std.ffi.Ptr.from_raw<Page>(slot).read()
+    let flag_ok = parts[2u64] == "0" || parts[2u64] == "1"
+    let number_ok = vanadium.message.number(std.utf16.utf8_to_utf16(parts[1u64].clone())) is .Some(_)
+    if page.deliver == 0u64 || "${page.token}" != parts[0u64] || !flag_ok || !number_ok { return }
+    let arguments = vanadium.platform.alloc(24u64)
+    for i in 0u64..3u64 {
+        let text = vanadium.platform.cef_string(parts[i + 1u64])
+        store_u64(arguments + i * 8u64, Cef.v8_string(text))
+        vanadium.platform.free(text.str)
+    }
+    let vtable = std.ffi.Ptr.from_raw<CefV8Value>(page.deliver).read()
+    add_ref_to(page.context)
+    let result = CefCall.call_function(vtable.execute_function_with_context, page.deliver, page.context, 0u64, 3u64, arguments)
+    if result != 0u64 { release_ref(result) }
+    vanadium.platform.free(arguments)
 }

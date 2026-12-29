@@ -48,6 +48,7 @@ fn page_checks() -> Vec<str> {
         "unanswered calls are capped at 256",
         "the reply to the previous page is discarded",
         "a reply larger than a request arrives",
+        "a malformed reply is ignored",
         "an over-long reply or error rejects",
         "a call from an over-long address rejects",
     ]
@@ -83,7 +84,7 @@ fn main_checks() -> Vec<str> {
 pub fn main(sandbox: u64) -> i32 {
     provide { std.sys.Host } {
         provide { std.Unsafe } {
-            provide { vanadium.Runtime } {
+            provide { vanadium.Runtime, vanadium.cef.Raw } {
                 try { run(sandbox)? } catch { _ => 1i32 }
             }
         }
@@ -107,7 +108,7 @@ fn check(mut tally: Tally, name: str, ok: bool) needs { std.sys.Stdio } fails { 
 }
 
 fn run(sandbox: u64) -> i32
-    needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.Unsafe, vanadium.Runtime }
+    needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.Unsafe, vanadium.Runtime, vanadium.cef.Raw }
     fails { std.sys.IoError }
 {
     if vanadium.run_helper_process(sandbox) is .Some(code) { return code }
@@ -216,7 +217,7 @@ fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
 }
 
 fn on_invoke(app: vanadium.App, mut tally: Tally, move m: vanadium.IpcMessage)
-    needs { std.sys.Stdio, std.Unsafe, vanadium.Runtime }
+    needs { std.sys.Stdio, std.Unsafe, vanadium.Runtime, vanadium.cef.Raw }
     fails { std.sys.IoError }
 {
     if m.channel == "echo" {
@@ -226,6 +227,11 @@ fn on_invoke(app: vanadium.App, mut tally: Tally, move m: vanadium.IpcMessage)
         check(mut tally, "a crafted call got through: ${m.args}", false)?
     } else if m.channel == "bad-reply" {
         check(mut tally, "reply refuses what is not JSON", !m.reply(app, "[1,"))?
+    } else if m.channel == "forged" {
+        for case in 1u64..7u64 {
+            if m.args == "[$case]" { vanadium.forge_reply(app, m, case) }
+        }
+        let _ = m.reply(app, "\"real\"")
     } else if m.channel == "large-reply" {
         let _ = m.reply(app, "\"${megabytes(2u64)}\"")
     } else if m.channel == "huge-reply" {

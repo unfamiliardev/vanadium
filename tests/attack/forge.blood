@@ -1,0 +1,7 @@
+/// TEST BUILD ONLY. Lets the harness name the call behind a message, to forge replies to it.
+/// `tools/test-attack.sh` adds this file to a copy of the sources; the app never contains it.
+namespace vanadium
+
+pub fn forge_reply(app: App, message: IpcMessage, case: u64) needs { Runtime, std.Unsafe, vanadium.cef.Raw } {
+    vanadium.cef.forge_reply(app.state, message.call, case)
+}

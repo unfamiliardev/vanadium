@@ -84,6 +84,13 @@ async function hostileInput() {
   report('deep nesting rejects', await rejects(bridge.invoke('echo', deep)))
   report('an unknown channel rejects', await rejects(bridge.invoke('no-such-channel')))
   report('a reply that is not JSON rejects', await rejects(bridge.invoke('bad-reply')))
+  const fooled = []
+  for (let n = 1; n <= 6; n++) {
+    const real = await bridge.invoke('forged', n).then((value) => value === 'real', () => false)
+    if (!real) fooled.push(n)
+  }
+  console.log('fooled by forged replies: ' + fooled.join())
+  report('a malformed reply is ignored', fooled.length === 0)
   report('a reply larger than a request arrives', (await bridge.invoke('large-reply')).length === 2 * 1024 * 1024)
   const short = (promise) => promise.then(() => false, (error) => error.message.length < 100)
   const huge = [await short(bridge.invoke('huge-reply')), await short(bridge.invoke('huge-error'))]
