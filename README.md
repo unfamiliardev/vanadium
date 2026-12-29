@@ -89,6 +89,7 @@ contextBridge.exposeInMainWorld('vanadium', {
 > [!IMPORTANT]
 > **There is no context isolation.** The preload script runs in the page's own JavaScript world. A hostile page can call **any channel your preload uses**, with any arguments, and can tamper with built-ins your preload relies on. Write every handler as if the page itself were calling it.
 
+- The host in `app://` is **not** a security boundary: every host serves the same folder, and a page on any of them gets the bridge.
 - Only `app://` pages get the bridge, unless a window sets `preload_remote`. Frames and popups never get it.
 - The main process assumes the renderer is compromised. The sender's address comes from the browser process, never from the message.
 - A channel is at most 200 UTF-16 units, the arguments at most 1,048,576, nested at most 64 deep.

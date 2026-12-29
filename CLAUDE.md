@@ -51,7 +51,10 @@ Spikes: in `spikes/<name>`, `blood check`, `blood build <name>.main -o <name>.ex
 - IPC (user's choices, 2026-12): the preload runs in the page's world. There is **no context
   isolation**: assume a hostile page can call any channel the preload uses, document that, and name
   nothing `contextIsolation`. The bridge goes to `app://` main frames only unless `preload_remote`.
-  The sender URL comes from the browser process's frame, never from the message. A real isolation
+  The sender URL comes from the browser process's frame, never from the message. Any `app://`
+  host is trusted alike (seen 2026-12; restricting it is an open choice for the user).
+  Limits: see the constants in `src/cef/ipc.blood` and `src/ipc_message.blood`. A closed
+  window's queued messages are dropped. A real isolation
   spike is on the roadmap under 0.9.
 - No C shim so far. Callbacks are `@c_fn` + `@c_symbol` + `std.ffi.CFn`.
 
