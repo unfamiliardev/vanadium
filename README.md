@@ -152,7 +152,7 @@ Rename-Item "third_party\cef\$name" 156
 <summary><b>Run the checks</b></summary>
 <br>
 
-In Git Bash, `bash tools/test.sh` runs the unit tests and `bash tools/check-layout.sh` checks the struct layouts. `bash tools/test-attack.sh` runs a hostile page, plus a renderer modified to send malformed messages, against the main process; it opens windows and closes them by itself.
+In Git Bash, `bash tools/test.sh` runs all the tests and `bash tools/check-layout.sh` checks the struct layouts. The tests are the unit tests (alone: `tools/test.sh --unit`) and then `tools/test-attack.sh`, which runs a hostile page, plus a renderer modified to send malformed messages, against the main process; it opens windows and closes them by itself.
 
 </details>
 

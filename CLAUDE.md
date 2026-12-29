@@ -26,7 +26,8 @@ From the repository root:
 powershell -ExecutionPolicy Bypass -File tools\build.ps1   # -> build\vanadium.exe
 .\build\vanadium.exe
 bash tools/check-layout.sh                                 # CEF struct layout vs headers
-bash tools/test.sh                                         # unit tests (tests/unit)
+bash tools/test.sh                                         # ALL tests; run before committing IPC changes
+bash tools/test.sh --unit                                  # unit tests only (tests/unit)
 bash tools/test-attack.sh                                  # hostile page + compromised renderer
 ```
 The build emits `build\vanadium.dll`; `vanadium.exe` is CEF's `bootstrapc.exe`, which loads it.
