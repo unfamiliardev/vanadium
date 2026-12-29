@@ -15,6 +15,53 @@ struct Tally {
     stale: Vec<vanadium.IpcMessage>
     ticks: u64 = 0u64
     finished: bool = false
+    /// The names of the checks that have run.
+    seen: Vec<str>
+}
+
+/// The checks the hostile page reports. It has two more that only report a failure.
+fn page_checks() -> Vec<str> {
+    [
+        "ipcRenderer, require and native are out of reach",
+        "the exposed object has only what was exposed",
+        "the exposed object is frozen",
+        "the exposed object cannot be replaced",
+        "an iframe gets no bridge",
+        "a popup gets no bridge",
+        "invoke works with built-ins replaced",
+        "nothing private reaches the hooks",
+        "a cycle rejects",
+        "a BigInt rejects",
+        "arguments turned into nothing are refused",
+        "an over-long channel rejects",
+        "an empty channel rejects",
+        "a control character in a channel rejects",
+        "oversized arguments reject",
+        "deep nesting rejects",
+        "an unknown channel rejects",
+        "a reply that is not JSON rejects",
+        "a second reply is ignored",
+        "markup and quotes come back unchanged",
+        "flooding leaves the app answering",
+        "unanswered calls are capped at 256",
+        "the reply to the previous page is discarded",
+    ]
+}
+
+/// The checks made here, in the main process.
+fn main_checks() -> Vec<str> {
+    [
+        "reply refuses what is not JSON",
+        "the first reply is sent",
+        "the second is not",
+        "17 crafted messages are refused",
+        "2 arrive with the bad surrogate replaced",
+        "the well-formed one arrives",
+        "of 5000 sends, each arrived or was refused",
+        "a data: page is refused and has no bridge",
+        "the call of the page that was left is still known",
+        "the test ran to the end",
+    ]
 }
 
 @export("vanadium_main")
@@ -29,6 +76,7 @@ pub fn main(sandbox: u64) -> i32 {
 }
 
 fn check(mut tally: Tally, name: str, ok: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    tally.seen.push(name.clone())
     if ok {
         tally.passed = tally.passed + 1u64
         std.sys.Stdio.write_out("ok    $name\n")?
@@ -44,7 +92,7 @@ fn run(sandbox: u64) -> i32
 {
     if vanadium.run_helper_process(sandbox) is .Some(code) { return code }
     let .Some(app) = vanadium.App.start("attack", sandbox) else { return 1i32 }
-    let tally = Tally { held: [], stale: [] }
+    let tally = Tally { held: [], stale: [], seen: [] }
     while true {
         match app.next_event() {
             .Ready => {
@@ -61,8 +109,33 @@ fn run(sandbox: u64) -> i32
         }
     }
     check(mut tally, "the test ran to the end", tally.finished)?
+    let expected = page_checks()
+    let here = main_checks()
+    for i in 0u64..here.len() { expected.push(here[i].clone()) }
+    for i in 0u64..expected.len() {
+        if !contains(tally.seen, expected[i].clone()) {
+            tally.failed = tally.failed + 1u64
+            std.sys.Stdio.write_out("FAIL  missing: ${expected[i]}\n")?
+        }
+    }
     std.sys.Stdio.write_out("${tally.passed} passed, ${tally.failed} failed\n")?
     if tally.failed == 0u64 && tally.finished { 0i32 } else { 1i32 }
+}
+
+fn contains(names: Vec<str>, name: str) -> bool {
+    for i in 0u64..names.len() {
+        if names[i] == name { return true }
+    }
+    false
+}
+
+/// The name a report `["name",result]` is about, or all of it if the name is not known.
+fn reported(args: str) -> str {
+    let known = page_checks()
+    for i in 0u64..known.len() {
+        if args.starts_with("[\"${known[i]}\",") { return known[i].clone() }
+    }
+    args.clone()
 }
 
 fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
@@ -74,7 +147,7 @@ fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
     }
     if m.channel == "report" {
         let ok = m.args.ends_with(",true]")
-        check(mut tally, m.args.clone(), ok)?
+        check(mut tally, reported(m.args.clone()), ok)?
     } else if m.channel == "\u{FFFD}" || m.args == "[\"\u{FFFD}\"]" {
         // Chromium itself replaces an unpaired surrogate on the way between processes.
         tally.repaired = tally.repaired + 1u64
@@ -99,7 +172,8 @@ fn on_send(mut app: vanadium.App, mut tally: Tally, m: vanadium.IpcMessage)
         tally.ticks = tally.ticks + 1u64
         if tally.ticks == 30u64 {
             let refused = app.dropped_messages() - tally.mark
-            check(mut tally, "a data: page is refused and has no bridge ($refused refused)", refused == 1u64)?
+            std.sys.Stdio.write_out("      data: page: $refused refused\n")?
+            check(mut tally, "a data: page is refused and has no bridge", refused == 1u64)?
         }
     } else if m.channel == "done" {
         tally.finished = true
@@ -126,16 +200,18 @@ fn on_invoke(app: vanadium.App, mut tally: Tally, move m: vanadium.IpcMessage)
         let _ = m.reply(app, "true")
     } else if m.channel == "raw-end" {
         let refused = app.dropped_messages() - tally.mark
-        check(mut tally, "17 crafted messages are refused ($refused)", refused == 17u64)?
-        check(mut tally, "2 arrive with the bad surrogate replaced (${tally.repaired})", tally.repaired == 2u64)?
-        check(mut tally, "the well-formed one arrives (${tally.control})", tally.control == 1u64)?
+        std.sys.Stdio.write_out("      crafted: $refused refused, ${tally.repaired} repaired, ${tally.control} well-formed\n")?
+        check(mut tally, "17 crafted messages are refused", refused == 17u64)?
+        check(mut tally, "2 arrive with the bad surrogate replaced", tally.repaired == 2u64)?
+        check(mut tally, "the well-formed one arrives", tally.control == 1u64)?
         let _ = m.reply(app, "true")
     } else if m.channel == "flood-begin" {
         tally.mark = app.dropped_messages()
         let _ = m.reply(app, "true")
     } else if m.channel == "flood-end" {
         let refused = app.dropped_messages() - tally.mark
-        check(mut tally, "of 5000 sends, ${tally.flood} arrived and $refused were refused",
+        std.sys.Stdio.write_out("      flood: ${tally.flood} arrived, $refused refused\n")?
+        check(mut tally, "of 5000 sends, each arrived or was refused",
             tally.flood + refused == 5000u64 && tally.flood >= 1024u64)?
         let _ = m.reply(app, "true")
     } else if m.channel == "hold" {

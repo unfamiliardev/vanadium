@@ -33,8 +33,27 @@ cp "$cef"/Release/*.dll "$cef"/Release/*.bin "$cef"/Release/*.json "$out/"
 cp "$cef/Release/bootstrapc.exe" "$out/vanadium.exe"
 cp -r tests/attack/page "$out/page"
 
-status=0
 # Popup blocking off, so that the page can open one without a click.
-timeout 180 "$out/vanadium.exe" --disable-popup-blocking || status=$?
+run() { timeout 180 "$out/vanadium.exe" --disable-popup-blocking; }
+
+status=0
+run || status=$?
 echo "exit code: $status"
+
+# The suite must also fail when checks do not run: try it on weakened copies of the page.
+cp "$out/page/attack.js" "$out/attack.js.full"
+expect_failure() {
+  if output=$(run 2>&1) || ! grep -q '^FAIL  missing:' <<<"$output"; then
+    echo "FAIL  the suite did not report missing checks when $1"
+    status=1
+  else
+    echo "ok    the suite fails when $1: $(grep -c '^FAIL' <<<"$output") failure(s)"
+  fi
+}
+echo "window.api.send('done')" > "$out/page/attack.js"
+expect_failure "the page only says it is done"
+grep -v "report('an iframe gets no bridge'" "$out/attack.js.full" > "$out/page/attack.js"
+expect_failure "one check is removed"
+cp "$out/attack.js.full" "$out/page/attack.js"
+
 exit "$status"
