@@ -149,8 +149,25 @@ fn push_message(inbox: u64, window: u64, channel: str, args: str, url: str, call
     true
 }
 
-/// Drops the unanswered calls of a window that has closed.
-pub fn forget_window(inbox: u64, id: i32) needs { std.Unsafe } {
+/// Drops what a window that has closed had queued, and its unanswered calls.
+pub fn forget_window(inbox: u64, id: i32) needs { std.Unsafe, vanadium.platform.Win32 } {
+    // The other windows' messages move up over the gaps, keeping their order.
+    let box = read_inbox(inbox)
+    let kept = 0u64
+    for i in 0u64..box.count {
+        let q = std.ffi.Ptr.from_raw<Queued>(queued_ptr(inbox, (box.head + i) % MAX_QUEUED)).read()
+        if q.window == id.to_i64().to_u64() {
+            box.bytes = box.bytes - q.channel_len - q.args_len - q.url_len
+            vanadium.platform.free(q.channel)
+            vanadium.platform.free(q.args)
+            vanadium.platform.free(q.url)
+        } else {
+            std.ffi.MutPtr.from_raw<Queued>(queued_ptr(inbox, (box.head + kept) % MAX_QUEUED)).write(q)
+            kept = kept + 1u64
+        }
+    }
+    box.count = kept
+    write_inbox(inbox, box)
     for i in 0u64..MAX_PENDING {
         let p = std.ffi.Ptr.from_raw<Pending>(pending_ptr(inbox, i)).read()
         if p.call != 0u64 && p.window == id.to_i64().to_u64() { store_u64(pending_ptr(inbox, i), 0u64) }

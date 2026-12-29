@@ -70,6 +70,7 @@ fn main_checks() -> Vec<str> {
         "ipc: an over-long message name is not copied",
         "inbox: addresses count towards the 8 MiB",
         "a message from an over-long address is refused",
+        "inbox: closing a window drops its queued messages",
         "the test ran to the end",
     ]
 }

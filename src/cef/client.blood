@@ -201,7 +201,7 @@ fn on_after_created(handler: u64, browser: u64) {
 
 @c_fn("vanadium_on_before_close")
 fn on_before_close(handler: u64, browser: u64) {
-    provide { std.Unsafe } { provide { CefCall } {
+    provide { std.Unsafe } { provide { CefCall, vanadium.platform.Win32 } {
         let state = state_of_life_span(handler)
         let id = browser_id(browser)
         for i in 0u64..MAX_WINDOWS {

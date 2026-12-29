@@ -26,6 +26,9 @@ pub enum Event {
 /// What a page sent. Treat `channel` and `args` as hostile: the preload script shares the
 /// page's JavaScript world, so any page given the bridge can send anything on any channel the
 /// preload uses, and more if the page tampers with it.
+///
+/// Closing a window discards what it sent that `next_event` has not returned yet, so a page
+/// cannot count on a message sent just before it closes arriving.
 pub struct IpcMessage {
     window: BrowserWindow
     channel: str
